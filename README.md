@@ -213,6 +213,6 @@ cd ~/.workbuddy/skills/hennysky-visual-planning && node bin/visualplan.mjs docto
 ## 说明
 
 - 各技能独立运行，互不依赖，可以只装其中一个。
-- 技能内如含第三方代码，来源与许可证在对应文件夹的 `licenses/` 与 `THIRD_PARTY_NOTICES.md` 中保留原始归属。
+- 本仓库原创内容默认采用 [MIT License](./LICENSE) 开源；技能内如含第三方代码，来源与许可证在对应文件夹的 `licenses/` 与 `THIRD_PARTY_NOTICES.md` 中保留原始归属。
 - 仓库内**不包含任何账号凭证**。`hennysky-buddy-checkin/data/session.json` 是本地扫码后生成的登录态（等同账号钥匙），由 `.gitignore` 排除，永远不会被提交——你扫码后也请勿手动提交或外传。
 - 更新技能：`git pull` 后把对应文件夹重新 `cp -R` 一次，再重启客户端。
