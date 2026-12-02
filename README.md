@@ -13,6 +13,7 @@
 | [hennysky-buddy-checkin](./hennysky-buddy-checkin/) | 1.0.1 | 自动领取 Buddy加油站里所有可自动领取的积分（每日签到 + Buddy出车奖励），并汇报余额 | Python + 首次联网装 Playwright |
 | [hennysky-bili-lecture-digest](./hennysky-bili-lecture-digest/) | 1.1.0 | 把 B 站视频转成可离线搜索的单文件 HTML 讲义：本地转写逐字稿、写拆解、生成页面并自检 | ffmpeg、whisper.cpp、1.5 GB 模型 |
 | [hennysky-haina-selection-daily](./hennysky-haina-selection-daily/) | 1.1.1 | 一句话跑完亚马逊装饰画选品日报：拉数据、抓图、逐张看图纠错、出分级看图报告 | 一个 haina-selection MCP 数据源（需管理员给地址和 token） |
+| [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 
 ### 海纳选品日报长什么样
 
@@ -115,6 +116,22 @@
 完成后告诉我「已装好」。注意：地址和 token 是账号凭证，不要写进仓库或发给别人。
 ```
 
+### 可捏脸互动首屏 · `hennysky-stretchable-face-hero`
+
+```text
+请帮我安装技能 hennysky-stretchable-face-hero（把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏，支持任意视觉风格与画风）。
+
+来源：https://github.com/hennysky/skills ，只需要仓库里的 hennysky-stretchable-face-hero 这一个文件夹。
+
+1. 下载仓库：git clone --depth 1 https://github.com/hennysky/skills.git
+2. 只把 hennysky-stretchable-face-hero 复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills 或 ~/.gemini/config/skills），其它技能不要装。
+3. 确认本机有 Node.js 18 以上（node -v）以及 uv（uv --version；若没装 uv 则确认 python3 可用）。
+4. 进入该文件夹，运行 python3 scripts/cutout_and_export.py --help，能正常打印参数说明即成功。
+5. 读 SKILL.md，之后我发你我的参考图和想要的风格（暗黑极客、暖纸编辑、赛博潮玩、日系柔和或自定义配色都行），你直接带我生成。
+
+完成后告诉我「已装好」。
+```
+
 ---
 
 ## 手动安装（可选）
@@ -187,6 +204,7 @@ cd ~/.workbuddy/skills/hennysky-visual-planning && node bin/visualplan.mjs docto
 - 「这份述职稿帮我看下有没有 AI 味」
 - 「把这个 B 站视频做成讲义」
 - 「跑一下今天的选品日报」
+- 「用可捏脸首屏 skill，帮我做一个暗黑极客风/二次元风的个人官网首屏」
 
 也可以叫英文名 `$hennysky-visual-planning`（旧名 `$visual-planning` 同样有效）。
 
