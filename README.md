@@ -14,6 +14,7 @@
 | [hennysky-bili-lecture-digest](./hennysky-bili-lecture-digest/) | 1.1.0 | 把 B 站视频转成可离线搜索的单文件 HTML 讲义：本地转写逐字稿、写拆解、生成页面并自检 | ffmpeg、whisper.cpp、1.5 GB 模型 |
 | [hennysky-haina-selection-daily](./hennysky-haina-selection-daily/) | 1.1.1 | 一句话跑完亚马逊装饰画选品日报：拉数据、抓图、逐张看图纠错、出分级看图报告 | 一个 haina-selection MCP 数据源（需管理员给地址和 token） |
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
+| [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 
 ### 海纳选品日报长什么样
 
@@ -128,6 +129,21 @@
 3. 确认本机有 Node.js 18 以上（node -v）以及 uv（uv --version；若没装 uv 则确认 python3 可用）。
 4. 进入该文件夹，运行 python3 scripts/cutout_and_export.py --help，能正常打印参数说明即成功。
 5. 读 SKILL.md，之后我发你我的参考图和想要的风格（暗黑极客、暖纸编辑、赛博潮玩、日系柔和或自定义配色都行），你直接带我生成。
+
+完成后告诉我「已装好」。
+```
+
+### 动效库 · `hennysky-motion-library`
+
+```text
+请帮我安装技能 hennysky-motion-library（可持续扩充的高质感 Web/React 动效库，支持直接套用已收录动效或逐帧学习新视频并持续入库）。
+
+来源：https://github.com/hennysky/skills ，只需要仓库里的 hennysky-motion-library 这一个文件夹。
+
+1. 下载仓库：git clone --depth 1 https://github.com/hennysky/skills.git
+2. 只把 hennysky-motion-library 复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills 或 ~/.gemini/config/skills），其它技能不要装。
+3. 这个技能套用动效时没有额外依赖（如后续要逐帧学习新视频入库，本机有 ffmpeg 即可）。
+4. 读 SKILL.md，之后我说「从动效库里挑动效」或发你参考视频说「逐帧学习并收入动效库」就能直接用。
 
 完成后告诉我「已装好」。
 ```

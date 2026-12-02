@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demo 2 — Fomo 暗黑金融转场逐帧复刻</title>
+<style>
+  :root {
+    --bg-page: #06070b;
+    --midnight: #09090f;
+    --electric: #5e72ff;
+    --electric-light: #93a7ff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-page);
+    color: #fff;
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    width: min(1120px, 96vw);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .title-wrap { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(94, 114, 255, 0.2);
+    color: #a5b4fc;
+    border: 1px solid rgba(147, 167, 255, 0.38);
+  }
+  h1 { font-size: 15px; font-weight: 600; color: #f3f4f6; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: rgba(255,255,255,0.07);
+    color: #e5e7eb;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms, transform 120ms;
+  }
+  .btn:hover { background: rgba(255,255,255,0.14); }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: #6376ff;
+    border-color: #7c8dff;
+    color: #fff;
+    font-weight: 600;
+  }
+  .scrubber-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #9ca3af;
+  }
+  .scrubber-wrap input[type="range"] {
+    width: 130px;
+    accent-color: #6c7eff;
+    cursor: pointer;
+  }
+
+  /* Stage */
+  .stage-shell {
+    width: min(1120px, 96vw);
+    aspect-ratio: 1920 / 1620;
+    background: #050509;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(147, 167, 255, 0.14);
+    position: relative;
+  }
+  .grid-2x3 {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 2px;
+    background: #0d0f1a;
+  }
+  .grid-2x3.single-mode {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  .grid-2x3.single-mode .cell:not(:first-child) { display: none; }
+  .cell {
+    position: relative;
+    overflow: hidden;
+    background: var(--midnight);
+  }
+  .cell-label {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    z-index: 40;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.72);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  .stage-shell:hover .cell-label { opacity: 1; }
+
+  /* Internal 640x360 (16:9) stage scaled cleanly to any cell */
+  .scene-root {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 640px;
+    height: 360px;
+    transform-origin: center center;
+    overflow: hidden;
+    background: var(--midnight);
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Volumetric Glows */
+  .glow-bottom {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ripple-rings {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .ripple-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    border: 22px solid rgba(255, 255, 255, 0.14);
+  }
+
+  /* Fomo Brand Wordmark */
+  .fomo-logo {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: -0.055em;
+    color: #f8faff;
+    text-shadow: 0 0 28px rgba(190, 205, 255, 0.45);
+  }
+
+  /* Dark iPhone Frame */
+  .fomo-phone {
+    position: absolute;
+    left: 50%;
+    width: 212px;
+    height: 390px;
+    margin-left: -106px;
+    border-radius: 34px;
+    background: #0a0b10;
+    padding: 7px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+  }
+  .fomo-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 28px;
+    background: linear-gradient(180deg, #0b0c13 0%, #10121e 100%);
+    padding: 12px 12px 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 9px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.85);
+    margin-bottom: 10px;
+  }
+  .notch {
+    width: 54px;
+    height: 14px;
+    border-radius: 999px;
+    background: #000;
+  }
+  .reward-num {
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #fff;
+  }
+  .reward-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 34px;
+  }
+  .reward-bars span {
+    width: 5px;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(180deg, #818cf8 0%, #4338ca 100%);
+    display: block;
+  }
+  .url-pill-mini {
+    margin: 9px 0;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 9px;
+    padding: 6px 10px;
+    font-size: 9px;
+    color: #c7d2fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .stat-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 7px 8px;
+  }
+  .stat-box small { display: block; font-size: 7.5px; color: #9ca3af; }
+  .stat-box b { display: block; font-size: 11px; margin-top: 2px; color: #fff; }
+  .claim-row {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 11px;
+    padding: 8px 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .claim-btn {
+    background: linear-gradient(180deg, #6375ff 0%, #4b5cff 100%);
+    color: #fff;
+    font-size: 8.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(99, 117, 255, 0.35);
+  }
+  .touch-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 14px #fff;
+    pointer-events: none;
+  }
+
+  /* Extracted Floating URL Pill */
+  .url-pill-hero {
+    background: #0a0b10;
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 13px;
+    height: 44px;
+    padding: 0 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: #fff;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255,255,255,0.15);
+    white-space: nowrap;
+  }
+
+  /* Glass Trade Feed Card with 1px Shimmer Border */
+  .trade-card {
+    width: 392px;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(12, 13, 22, 0.94) 55%, rgba(18, 22, 42, 0.92) 100%);
+    border: 1px solid rgba(147, 167, 255, 0.24);
+    box-shadow: 0 20px 46px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.14);
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .trade-badge-green {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .trade-badge-blue {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(99, 117, 255, 0.2);
+    color: #a5b4fc;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Avatar Circles */
+  .av {
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(255,255,255,0.35), 0 8px 20px rgba(0,0,0,0.35);
+    flex-shrink: 0;
+  }
+
+  /* Kinetic Typography */
+  .kinetic-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    color: #f8faff;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap">
+      <span class="badge">DEMO 2</span>
+      <h1>Fomo — 暗黑金融 Match-Cut 与光学模糊转场逐帧复刻</h1>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="modeBento">2×3 六宫格同屏</button>
+      <button class="btn" id="modeSingle">24s 完整单屏</button>
+      <button class="btn" id="btnPlay">暂停</button>
+      <button class="btn" id="btnSpeed">1.0×</button>
+      <div class="scrubber-wrap">
+        <span id="timeReadout">0.00s</span>
+        <input type="range" id="scrubber" min="0" max="4" step="0.01" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-shell">
+    <div class="grid-2x3" id="grid">
+      <!-- Layout matches Video 2 exact 2x3 column-relay placement -->
+      <div class="cell" data-cell="0"><span class="cell-label">R1C1 · 0–4s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="3"><span class="cell-label">R1C2 · 12–16s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="1"><span class="cell-label">R2C1 · 4–8s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="4"><span class="cell-label">R2C2 · 16–20s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="2"><span class="cell-label">R3C1 · 8–12s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="5"><span class="cell-label">R3C2 · 20–24s</span><div class="scene-root"></div></div>
+    </div>
+  </div>
+
+<script>
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const prog = (t, t0, t1) => clamp((t - t0) / (t1 - t0), 0, 1);
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOutQuint = x => 1 - Math.pow(1 - x, 5);
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeInOutExpo = x => x === 0 ? 0 : x === 1 ? 1 : x < 0.5 ? Math.pow(2, 20 * x - 10) / 2 : (2 - Math.pow(2, -20 * x + 10)) / 2;
+function springOut(x, freq = 9.5, decay = 5.6) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return 1 - Math.exp(-decay * x) * Math.cos(freq * x);
+}
+
+function bottomGlowStyle(intensity = 1, lift = 104) {
+  return `background: radial-gradient(88% 72% at 50% ${lift}%, rgba(235,241,255,${(0.95*intensity).toFixed(2)}) 0%, rgba(126,143,255,${(0.76*intensity).toFixed(2)}) 34%, rgba(65,78,218,${(0.32*intensity).toFixed(2)}) 64%, rgba(9,9,15,0) 100%);`;
+}
+
+const AVATARS = [
+  { bg: "linear-gradient(135deg,#38bdf8,#1d4ed8)", emoji: "🐧", name: "mark" },
+  { bg: "linear-gradient(135deg,#4ade80,#15803d)", emoji: "🐸", name: "pepe" },
+  { bg: "linear-gradient(135deg,#f59e0b,#b45309)", emoji: "🦊", name: "kain" },
+  { bg: "linear-gradient(135deg,#a855f7,#6b21a8)", emoji: "👾", name: "alex" },
+  { bg: "linear-gradient(135deg,#ec4899,#be185d)", emoji: "🐵", name: "ape" },
+  { bg: "linear-gradient(135deg,#14b8a6,#0f766e)", emoji: "👽", name: "zoe" },
+];
+
+function rewardsPhoneHTML({ top = 46, scale = 1, opacity = 1, amount = 1623.45, barBoost = 0, clickPulse = 0, showNewRow = 0 }) {
+  const barHeights = [8, 11, 10, 15, 19, 23, 27, 32].map((h, i) =>
+    `<span style="height:${Math.min(34, h + barBoost * (i * 1.4)).toFixed(1)}px"></span>`
+  ).join("");
+  const fmt = amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `
+  <div class="fomo-phone" style="top:${top.toFixed(1)}px; transform:scale(${scale.toFixed(3)}); opacity:${opacity.toFixed(2)};">
+    <div class="fomo-screen">
+      <div class="status-bar"><span>9:41</span><span class="notch"></span><span>5G ▮</span></div>
+      <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+        <div>
+          <div style="font-size:8px; color:#9ca3af;">Total rewards earned</div>
+          <div class="reward-num">$${fmt}</div>
+          <div style="font-size:8px; color:#4ade80; margin-top:2px;">+$423.45 <span style="color:#6b7280">this week</span></div>
+        </div>
+        <div class="reward-bars">${barHeights}</div>
+      </div>
+      <div class="url-pill-mini"><span>fomo.family/leo</span><span>⤴</span></div>
+      <div class="stat-row">
+        <div class="stat-box"><small>Referrals</small><b>$3,302.21</b></div>
+        <div class="stat-box"><small>Creator</small><b>$1,623.45</b></div>
+      </div>
+      <div class="claim-row">
+        <div>
+          <div style="font-size:7.5px; color:#9ca3af;">Sep 1 – Oct 30</div>
+          <div style="font-size:12px; font-weight:700;">$${(barBoost > 0.2 ? 0 : 3302.21).toLocaleString("en-US",{minimumFractionDigits:2})}</div>
+        </div>
+        <div class="claim-btn" style="transform:scale(${(1 - clickPulse * 0.1).toFixed(3)})">
+          Claim rewards
+          ${clickPulse > 0.05 ? `<span class="touch-dot" style="opacity:${clickPulse.toFixed(2)}; transform:scale(${(0.7 + clickPulse * 0.7).toFixed(2)})"></span>` : ""}
+        </div>
+      </div>
+      <div style="margin-top:10px; font-size:8px; color:#9ca3af;">History</div>
+      ${showNewRow > 0.05 ? `
+      <div style="margin-top:5px; display:flex; justify-content:space-between; font-size:8.5px; padding:5px 7px; border-radius:8px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.28); opacity:${showNewRow.toFixed(2)}; transform:translateY(${((1-showNewRow)*-8).toFixed(1)}px)">
+        <span>🎁 Reward</span><span style="color:#4ade80; font-weight:700;">+$3,302.21</span>
+      </div>` : ""}
+      <div style="margin-top:5px; display:flex; justify-content:space-between; font-size:8.5px; padding:4px 6px; color:#cbd5e1;">
+        <span>🎁 Reward</span><span style="color:#4ade80;">+$150.00</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:8.5px; padding:4px 6px; color:#94a3b8;">
+        <span>🎁 Reward</span><span style="color:#4ade80;">+$450.75</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------- Master 24-second Continuous Renderer ----------
+function renderFomoScene(el, t) {
+  let html = "";
+
+  // Segment 1 (0–4s, R1C1): "fomo" -> Phone rises + comet badge -> Extract URL pill & click -> Collapse to glowing bar -> "refer users" + 6 avatars
+  if (t < 4.0) {
+    const lt = t;
+    const pPhoneIn = easeOutQuint(prog(lt, 0.35, 1.05));
+    const pExtract = easeInOutExpo(prog(lt, 1.45, 2.05));
+    const pClick = prog(lt, 2.1, 2.55);
+    const pCollapse = easeInOutExpo(prog(lt, 2.65, 3.2));
+    const pRefer = easeOutQuint(prog(lt, 3.15, 3.85));
+
+    const glowInt = lt < 0.35 ? 1.0 : (lt < 3.15 ? 0.92 : 1.05);
+    const cometX = lerp(-152, 0, easeOutCubic(prog(lt, 1.9, 2.38)));
+    const cometY = lerp(22, 16, easeOutCubic(prog(lt, 1.9, 2.38)));
+    const pillPress = Math.sin(clamp((lt - 2.32) / 0.25) * Math.PI) * 0.08;
+
+    const ringAvatars = AVATARS.map((a, idx) => {
+      const ang = (idx / 6) * Math.PI * 2 - Math.PI / 2 + lt * 0.45;
+      const rad = lerp(28, 128, pRefer);
+      const ax = 320 + Math.cos(ang) * rad * 1.28;
+      const ay = 180 + Math.sin(ang) * rad * 0.88;
+      return `<div class="av" style="position:absolute; left:${ax.toFixed(1)}px; top:${ay.toFixed(1)}px; width:40px; height:40px; margin:-20px 0 0 -20px; background:${a.bg}; font-size:20px; opacity:${pRefer.toFixed(2)}; transform:scale(${lerp(0.3, 1, pRefer).toFixed(3)});">${a.emoji}</div>`;
+    }).join("");
+
+    html = `
+      <div class="glow-bottom" style="${bottomGlowStyle(glowInt, lerp(108, 96, pRefer))}"></div>
+
+      <!-- Opening "fomo" -->
+      ${pPhoneIn < 0.95 ? `
+      <div class="fomo-logo" style="opacity:${(1 - pPhoneIn).toFixed(2)}; transform:scale(${(1 - pPhoneIn * 0.14).toFixed(3)}); filter:blur(${(pPhoneIn * 6).toFixed(1)}px)">
+        fomo
+      </div>` : ""}
+
+      <!-- Rising Phone (fades out as URL pill extracts) -->
+      ${pPhoneIn > 0.02 && pExtract < 0.95 ? rewardsPhoneHTML({
+        top: lerp(290, 44, pPhoneIn) - pExtract * 36,
+        scale: lerp(0.92, 1, pPhoneIn) * (1 - pExtract * 0.08),
+        opacity: clamp(pPhoneIn * 1.6) * (1 - pExtract),
+        amount: 1623.45
+      }) : ""}
+
+      <!-- Floating Blue Brand Badge with White Comet Trail -->
+      ${pPhoneIn > 0.35 && pCollapse < 0.45 ? `
+      <div style="position:absolute; left:50%; top:50%; transform:translate(calc(-50% + ${cometX.toFixed(1)}px), calc(-50% + ${cometY.toFixed(1)}px)); opacity:${(1 - pCollapse * 2.2).toFixed(2)}; z-index:12; pointer-events:none;">
+        <div style="position:absolute; right:14px; top:5px; width:56px; height:24px; border-radius:999px; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.85)); filter:blur(3px); transform:rotate(-14deg);"></div>
+        <div style="width:32px; height:32px; border-radius:50%; background:linear-gradient(135deg,#6f82ff,#4758f5); box-shadow:0 0 18px rgba(124,140,255,0.85); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px;">f</div>
+      </div>` : ""}
+
+      <!-- Extracted URL Pill -> Collapsing into Motion-Blurred Blue Glow Bar -->
+      ${pExtract > 0.05 && pRefer < 0.35 ? `
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:10; opacity:${(pExtract * (1 - pRefer * 3)).toFixed(2)};">
+        <div class="url-pill-hero" style="
+          width:${lerp(220, 68, pCollapse).toFixed(1)}px;
+          height:${lerp(44, 14, pCollapse).toFixed(1)}px;
+          background:${pCollapse > 0.45 ? 'linear-gradient(90deg,#6274ff,#dbe4ff,#6274ff)' : '#0a0b10'};
+          filter:blur(${(Math.sin(pCollapse * Math.PI) * 5.5).toFixed(1)}px);
+          transform:scale(${(1 - pillPress).toFixed(3)});
+          overflow:hidden;
+        ">
+          <span style="opacity:${(1 - pCollapse * 2.2).toFixed(2)}">fomo.family/fomo ⤴</span>
+        </div>
+      </div>` : ""}
+
+      <!-- "refer users" + 6 orbiting avatars -->
+      ${pRefer > 0.02 ? `
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:600; letter-spacing:-0.04em; opacity:${pRefer.toFixed(2)}; transform:scale(${lerp(0.84, 1, pRefer).toFixed(3)}); filter:blur(${((1-pRefer)*7).toFixed(1)}px)">
+        refer users
+      </div>
+      ${ringAvatars}` : ""}
+    `;
+  }
+
+  // Segment 2 (4–8s, R2C1): Avatars implode -> "202..234 referred" + 3 avatars -> Penguin morphs into BTC Trade Card + Candles rise
+  else if (t < 8.0) {
+    const lt = t - 4.0;
+    const pImplode = easeInOutExpo(prog(lt, 0.0, 0.5));
+    const pCount = prog(lt, 0.5, 2.2);
+    const countVal = Math.round(lerp(202, 234, easeOutCubic(pCount)));
+    const pMorph = easeInOutExpo(prog(lt, 2.35, 3.15));
+    const pCandles = easeOutQuint(prog(lt, 3.05, 3.85));
+
+    const av1 = springOut(prog(lt, 1.15, 1.6), 9, 5.5);
+    const av2 = springOut(prog(lt, 1.45, 1.9), 9, 5.5);
+    const av3 = springOut(prog(lt, 1.75, 2.2), 9, 5.5);
+
+    // Rising Red/Green Candlesticks on left
+    const candleSpecs = [
+      { x: 16, h: 175, c: "#ef4444" },
+      { x: 28, h: 120, c: "#ef4444" },
+      { x: 40, h: 72, c: "#ef4444" },
+      { x: 52, h: 98, c: "#22c55e" },
+      { x: 64, h: 146, c: "#22c55e" },
+      { x: 76, h: 112, c: "#22c55e" },
+    ];
+    const candlesHTML = candleSpecs.map((cd, i) => {
+      const cp = easeOutQuint(prog(lt, 3.05 + i * 0.07, 3.65 + i * 0.07));
+      const ch = cd.h * cp;
+      return `<div style="position:absolute; left:${cd.x}px; bottom:0; width:7px; height:${ch.toFixed(1)}px; background:${cd.c}; border-radius:2px 2px 0 0; box-shadow:0 0 12px ${cd.c}55;"></div>`;
+    }).join("");
+
+    html = `
+      <!-- Subtle dark grid -->
+      <div style="position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px); background-size:48px 48px;"></div>
+
+      <!-- Imploding "refer users" transition -->
+      ${pImplode < 0.96 ? `
+      <div class="glow-bottom" style="${bottomGlowStyle(1 - pImplode, 96)}"></div>
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:600; opacity:${(1 - pImplode).toFixed(2)}; transform:scale(${(1 - pImplode * 0.25).toFixed(3)}); filter:blur(${(pImplode * 8).toFixed(1)}px)">
+        refer users
+      </div>` : ""}
+
+      <!-- "202..234 referred" + 3 popping avatars -->
+      ${lt >= 0.45 && pMorph < 0.7 ? `
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:14px; opacity:${(1 - pMorph * 1.5).toFixed(2)}; transform:translateX(${(-pMorph * 40).toFixed(1)}px)">
+        <div style="font-size:38px; font-weight:600; letter-spacing:-0.03em; color:#6b7280;">
+          <span style="color:#a1a7b8">${countVal}</span> referred
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="av" style="width:34px; height:34px; background:${AVATARS[3].bg}; font-size:17px; opacity:${clamp(av1).toFixed(2)}; transform:scale(${clamp(av1,0,1.12).toFixed(3)})">${AVATARS[3].emoji}</div>
+          <div class="av" style="width:34px; height:34px; background:${AVATARS[2].bg}; font-size:17px; opacity:${clamp(av2).toFixed(2)}; transform:scale(${clamp(av2,0,1.12).toFixed(3)})">${AVATARS[2].emoji}</div>
+          <div class="av" style="width:34px; height:34px; background:${AVATARS[0].bg}; font-size:17px; opacity:${clamp(av3).toFixed(2)}; transform:scale(${clamp(av3,0,1.12).toFixed(3)})">${AVATARS[0].emoji}</div>
+        </div>
+      </div>` : ""}
+
+      <!-- Candlesticks rising in background -->
+      ${pCandles > 0.02 ? `
+      ${candlesHTML}
+      <div style="position:absolute; right:18px; bottom:18px; background:#ef4444; color:#fff; font-size:10px; font-weight:700; padding:3px 7px; border-radius:5px; opacity:${pCandles.toFixed(2)};">
+        $${(64.4 + pCandles * 0.14).toFixed(1)}K
+      </div>` : ""}
+
+      <!-- Match-Cut: Penguin Avatar Sweeps & Unfolds into BTC 4x Long Card -->
+      ${pMorph > 0.05 ? `
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; z-index:10;">
+        <div class="trade-card" style="
+          width:${lerp(66, 392, pMorph).toFixed(1)}px;
+          padding:13px ${lerp(13, 16, pMorph).toFixed(1)}px;
+          background:${pMorph < 0.48
+            ? 'linear-gradient(90deg, #5e72ff 0%, #c7d4ff 55%, rgba(9,9,15,0.2) 100%)'
+            : 'linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(12,13,22,0.95) 55%, rgba(25,32,68,0.92) 100%)'};
+          opacity:${clamp(pMorph * 2).toFixed(2)};
+        ">
+          <div class="av" style="width:38px; height:38px; background:${AVATARS[0].bg}; font-size:20px;">${AVATARS[0].emoji}</div>
+          <div style="opacity:${clamp((pMorph - 0.35) * 1.8).toFixed(2)}; white-space:nowrap;">
+            <div style="font-size:13px; display:flex; align-items:center; gap:7px;">
+              <b>mark</b>
+              <span class="trade-badge-blue">Opened</span>
+              <span class="trade-badge-green">4x Long</span>
+              <span style="color:#6b7280; font-size:11px;">now</span>
+            </div>
+            <div style="margin-top:5px; font-size:14px; display:flex; align-items:center; gap:7px; color:#cbd5e1;">
+              <span style="display:inline-flex; width:20px; height:20px; border-radius:50%; background:#f7931a; color:#fff; align-items:center; justify-content:center; font-size:11px; font-weight:800;">₿</span>
+              <b style="color:#fff; text-decoration:underline; text-underline-offset:3px;">BTC</b>
+              <span>$65.7K at $65,658</span>
+            </div>
+          </div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  // Segment 3 (8–12s, R3C1): Phone Rewards Claim Click -> $1,623.45 rockets to $4,925.70 -> Fades to "fomo" (loops to Seg 1!)
+  else if (t < 12.0) {
+    const lt = t - 8.0;
+    const pClick = prog(lt, 0.95, 1.35);
+    const clickPulse = Math.sin(pClick * Math.PI);
+    const pRocket = easeOutQuint(prog(lt, 1.2, 2.75));
+    const amount = lerp(1623.45, 4925.70, pRocket);
+    const pToLogo = easeInOutExpo(prog(lt, 3.15, 3.85));
+
+    html = `
+      <div class="glow-bottom" style="${bottomGlowStyle(lerp(0.65, 1.0, pToLogo), lerp(115, 108, pToLogo))}"></div>
+
+      ${pToLogo < 0.96 ? rewardsPhoneHTML({
+        top: 44 - pToLogo * 30,
+        scale: 1 - pToLogo * 0.08,
+        opacity: 1 - pToLogo,
+        amount,
+        barBoost: pRocket,
+        clickPulse,
+        showNewRow: easeOutCubic(prog(lt, 1.35, 1.9))
+      }) : ""}
+
+      ${pToLogo > 0.1 ? `
+      <div class="fomo-logo" style="opacity:${pToLogo.toFixed(2)}; transform:scale(${lerp(0.88, 1, pToLogo).toFixed(3)}); filter:blur(${((1-pToLogo)*6).toFixed(1)}px)">
+        fomo
+      </div>` : ""}
+    `;
+  }
+
+  // Segment 4 (12–16s, R1C2): Electric blue ripple rings + Kain profile phone scrolling -> Cut to dark SPCX trade alert
+  else if (t < 16.0) {
+    const lt = t - 12.0;
+    const pScroll = easeInOutExpo(prog(lt, 0.4, 2.35));
+    const pCut = prog(lt, 2.55, 2.7);
+    const pCard = easeOutQuint(prog(lt, 2.65, 3.25));
+    const spcxPrice = lerp(168.77, 174.54, prog(lt, 2.65, 3.95));
+
+    if (pCut < 0.5) {
+      const breathe = 1 + Math.sin(lt * 2.2) * 0.03;
+      html = `
+        <div style="position:absolute; inset:0; background:linear-gradient(180deg,#596bf2 0%, #7082ff 100%);"></div>
+        <div class="ripple-rings" style="transform:translate(-50%,-50%) scale(${breathe.toFixed(3)})">
+          <div class="ripple-ring" style="width:270px; height:360px;"></div>
+          <div class="ripple-ring" style="width:370px; height:470px; opacity:0.65"></div>
+          <div class="ripple-ring" style="width:470px; height:580px; opacity:0.35"></div>
+        </div>
+        <div class="fomo-phone" style="top:18px;">
+          <div class="fomo-screen">
+            <div class="status-bar"><span>9:41</span><span class="notch"></span><span>5G ▮</span></div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <div class="av" style="width:32px; height:32px; background:${AVATARS[2].bg}; font-size:16px;">${AVATARS[2].emoji}</div>
+              <div style="background:#5b6df8; font-size:8.5px; font-weight:600; padding:4px 9px; border-radius:7px;">🎁 Rewards</div>
+            </div>
+            <div style="font-size:12px; font-weight:700;">Kain</div>
+            <div style="font-size:8px; color:#9ca3af;">@BigTrades22 · Trading charts & chasing green candles</div>
+            <div style="font-size:8px; color:#cbd5e1; margin:6px 0 8px;"><b>322</b> Following · <b>12.8k</b> Followers</div>
+            <div style="overflow:hidden; height:215px; position:relative;">
+              <div style="transform:translateY(${(-pScroll * 95).toFixed(1)}px); display:flex; flex-direction:column; gap:7px;">
+                <div style="font-size:8.5px; font-weight:600; color:#9ca3af;">Positions (4)</div>
+                <div class="stat-box" style="display:flex; justify-content:space-between;"><span><b>SpaceX</b> <small style="display:inline;color:#4ade80">4x Long</small></span><span style="text-align:right"><b>$32,406.61</b><small style="color:#4ade80">▲ 6.90%</small></span></div>
+                <div class="stat-box" style="display:flex; justify-content:space-between;"><span><b>GME</b> <small style="display:inline;color:#ef4444">2x Short</small></span><span style="text-align:right"><b>$22,771.83</b><small style="color:#ef4444">▼ 47.72%</small></span></div>
+                <div class="stat-box" style="display:flex; justify-content:space-between;"><span><b>BTC</b> <small style="display:inline;color:#4ade80">3x Long</small></span><span style="text-align:right"><b>$4,268.09</b><small style="color:#4ade80">▲ 49.70%</small></span></div>
+                <div style="font-size:8.5px; font-weight:600; color:#9ca3af; margin-top:4px;">Activity</div>
+                <div class="stat-box" style="display:flex; justify-content:space-between;"><span><b>SPCX</b><small>5 buys, 10 sells</small></span><span style="color:#4ade80; font-weight:700;">+$211.32K</span></div>
+                <div class="stat-box" style="display:flex; justify-content:space-between;"><span><b>BTC</b><small>5 buys, 10 sells</small></span><span style="color:#4ade80; font-weight:700;">+$224.09K</span></div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      html = `
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">
+          <div class="trade-card" style="opacity:${pCard.toFixed(2)}; transform:scale(${lerp(0.92, 1, pCard).toFixed(3)}) translateY(${((1-pCard)*12).toFixed(1)}px)">
+            <div class="av" style="width:36px; height:36px; background:${AVATARS[2].bg}; font-size:18px;">${AVATARS[2].emoji}</div>
+            <div>
+              <div style="font-size:13px; display:flex; align-items:center; gap:7px;">
+                <b>kain</b> <span style="color:#9ca3af">increased</span> <span class="trade-badge-green">4x Long</span> <span style="color:#6b7280; font-size:11px;">12m</span>
+              </div>
+              <div style="margin-top:5px; font-size:14px; display:flex; align-items:center; gap:7px; color:#cbd5e1;">
+                <b style="color:#fff; text-decoration:underline; text-underline-offset:3px;">SPCX</b>
+                <span style="color:#60a5fa">✓</span>
+                <span>$134.4K at <b style="color:#fff">$${spcxPrice.toFixed(2)}</b></span>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+  }
+
+  // Segment 5 (16–20s, R2C2): Dual trade cards -> Glowing white slab -> Phone + DoF Orbiting Crypto Icons -> Zoom into Alex Thesis Post
+  else if (t < 20.0) {
+    const lt = t - 16.0;
+    const pCard2 = easeOutQuint(prog(lt, 0.25, 0.85));
+    const pSlab = easeInOutExpo(prog(lt, 1.05, 1.75));
+    const pOrbit = easeOutQuint(prog(lt, 1.6, 2.4));
+    const pZoom = easeInOutExpo(prog(lt, 2.55, 3.45));
+
+    const coins = [
+      { label: "₿", bg: "#f7931a", ang: 0.35, r: 210, size: 54, blur: 1.5 },
+      { label: "Ξ", bg: "#e2e8f0", fg: "#0f172a", ang: 1.15, r: 230, size: 62, blur: 5.5 },
+      { label: "◎", bg: "linear-gradient(135deg,#00ffa3,#dc1fff)", ang: 2.65, r: 215, size: 58, blur: 3.5 },
+      { label: "✕", bg: "#18181b", ang: 3.5, r: 195, size: 52, blur: 1.0 },
+      { label: "H", bg: "#2dd4bf", fg: "#042f2e", ang: 4.55, r: 225, size: 64, blur: 6.0 },
+      { label: "Ð", bg: "#facc15", fg: "#422006", ang: 5.55, r: 205, size: 50, blur: 2.0 },
+    ];
+    const orbitHTML = coins.map(c => {
+      const a = c.ang + lt * 0.7;
+      const rad = lerp(40, c.r, pOrbit) * (1 + pZoom * 0.45);
+      const cx = 320 + Math.cos(a) * rad * 1.18;
+      const cy = 180 + Math.sin(a) * rad * 0.72;
+      return `<div class="av" style="position:absolute; left:${cx.toFixed(1)}px; top:${cy.toFixed(1)}px; width:${c.size}px; height:${c.size}px; margin:${-c.size/2}px 0 0 ${-c.size/2}px; background:${c.bg}; color:${c.fg||'#fff'}; font-size:${Math.round(c.size*0.46)}px; opacity:${(pOrbit * (1 - pZoom * 0.35)).toFixed(2)}; filter:blur(${c.blur}px);">${c.label}</div>`;
+    }).join("");
+
+    html = `
+      <!-- Blue-purple background fading in with slab -->
+      <div style="position:absolute; inset:0; background:linear-gradient(180deg,#5b6df5 0%, #7487ff 100%); opacity:${pSlab.toFixed(2)};"></div>
+
+      <!-- White Glowing Phone Slab rising behind cards -->
+      ${pSlab > 0.02 && pOrbit < 0.65 ? `
+      <div style="position:absolute; left:50%; top:50%; width:220px; height:370px; margin:-185px 0 0 -110px; border-radius:34px; background:linear-gradient(180deg,#ffffff 0%,#c7d4ff 100%); box-shadow:0 0 60px rgba(190,210,255,0.8); transform:scale(${lerp(0.6, 1, pSlab).toFixed(3)}); opacity:${(pSlab * (1 - pOrbit * 1.5)).toFixed(2)};"></div>` : ""}
+
+      <!-- Dual Trade Cards (exiting as slab expands) -->
+      ${pSlab < 0.85 ? `
+      <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; opacity:${(1 - pSlab * 1.25).toFixed(2)}; transform:scale(${(1 + pSlab * 0.08).toFixed(3)})">
+        <div class="trade-card">
+          <div class="av" style="width:36px; height:36px; background:${AVATARS[2].bg}; font-size:18px;">${AVATARS[2].emoji}</div>
+          <div>
+            <div style="font-size:13px; display:flex; align-items:center; gap:7px;"><b>kain</b> <span style="color:#9ca3af">increased</span> <span class="trade-badge-green">4x Long</span></div>
+            <div style="margin-top:4px; font-size:14px; color:#cbd5e1;"><b style="color:#fff">SPCX</b> $134.4K at $198.23</div>
+          </div>
+        </div>
+        <div class="trade-card" style="opacity:${pCard2.toFixed(2)}; transform:translateY(${((1-pCard2)*22).toFixed(1)}px)">
+          <div class="av" style="width:36px; height:36px; background:${AVATARS[2].bg}; font-size:18px;">${AVATARS[2].emoji}</div>
+          <div style="flex:1; display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="font-size:12.5px;"><b>kain</b> <span style="color:#9ca3af">opened a trade</span></div>
+              <div style="margin-top:4px; font-size:13px; font-weight:700; color:#5eead4;">HYPE <span style="font-weight:400; color:#9ca3af; font-size:11px;">5 buys, 10 sells</span></div>
+            </div>
+            <div style="text-align:right;"><b style="color:#4ade80; font-size:14px;">+$219.8K</b><div style="font-size:9px; color:#6b7280;">Total traded</div></div>
+          </div>
+        </div>
+      </div>` : ""}
+
+      <!-- Orbiting DoF Crypto Icons -->
+      ${pOrbit > 0.02 ? orbitHTML : ""}
+
+      <!-- Phone Zooming into Alex Thesis Post -->
+      ${pOrbit > 0.05 ? `
+      <div class="fomo-phone" style="top:${lerp(18, -86, pZoom).toFixed(1)}px; width:${lerp(220, 340, pZoom).toFixed(1)}px; margin-left:${lerp(-110, -170, pZoom).toFixed(1)}px; height:430px; opacity:${pOrbit.toFixed(2)};">
+        <div class="fomo-screen" style="padding:14px 16px;">
+          <div class="status-bar" style="opacity:${(1 - pZoom).toFixed(2)}"><span>9:41</span><span class="notch"></span><span>5G ▮</span></div>
+          <div style="font-size:10px; color:#6b7280; margin-bottom:10px;">🔗 Socials · ⏱ 24h avg. hold · 📊 87 trades</div>
+          <div style="display:flex; gap:10px; align-items:flex-start;">
+            <div class="av" style="width:28px; height:28px; background:${AVATARS[3].bg}; font-size:14px;">${AVATARS[3].emoji}</div>
+            <div style="flex:1;">
+              <div style="font-size:12px; display:flex; align-items:center; gap:6px;">
+                <b>alex</b> <span class="trade-badge-blue" style="font-size:9.5px;">Thesis</span> <span style="color:#6b7280; font-size:10px;">3d</span>
+              </div>
+              <div style="font-size:11.5px; line-height:1.42; color:#e2e8f0; margin-top:6px;">
+                HYPE at these levels is the cleanest large-cap asymmetry on the board, and I want the full argument on the record...
+              </div>
+              <div style="margin-top:10px; border-radius:11px; padding:10px 12px; background:linear-gradient(135deg, rgba(45,212,191,0.14), rgba(34,197,94,0.18)); border:1px solid rgba(74,222,128,0.28); display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                  <div style="font-size:9px; color:#94a3b8;">Position ✓</div>
+                  <div style="font-size:12.5px; font-weight:700; margin-top:2px;">HYPE <span class="trade-badge-green" style="font-size:9px;">4x Long</span></div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:12px; font-weight:700;">$242.6K</div>
+                  <div style="font-size:10.5px; color:#4ade80; font-weight:600;">+$23.23K</div>
+                </div>
+              </div>
+              <div style="margin-top:8px; font-size:10px; color:#6b7280;">♡ 28 · 💬 9 · ⇄ 4 older</div>
+            </div>
+          </div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  // Segment 6 (20–24s, R3C2): Live HYPE K-line Chart Phone -> Cut to Optical Blur Kinetic Typography ("follow every move" -> "and the" -> "and the thinking behind it")
+  else {
+    const lt = t - 20.0;
+    const pCut = prog(lt, 1.75, 1.9);
+    const livePrice = 84.702 + Math.sin(lt * 3.1) * 0.65 + lt * 2.55;
+
+    if (pCut < 0.5) {
+      // Live animated candlesticks inside phone
+      const bars = Array.from({ length: 20 }, (_, i) => {
+        const wave = Math.sin(i * 0.65 + lt * 2.4) * 28 + i * 2.2;
+        const h = 14 + Math.abs(Math.cos(i * 1.1 + lt * 2)) * 28;
+        const up = Math.sin(i * 0.9 + lt * 1.5) > -0.15;
+        return `<div style="position:absolute; left:${8 + i * 9}px; bottom:${46 + wave}px; width:4.5px; height:${h.toFixed(1)}px; background:${up ? '#22c55e' : '#ef4444'}; border-radius:1.5px;"></div>`;
+      }).join("");
+
+      html = `
+        <div style="position:absolute; inset:0; background:linear-gradient(180deg,#5c6ef6 0%, #7a8cff 100%);"></div>
+        <div class="fomo-phone" style="top:16px;">
+          <div class="fomo-screen">
+            <div class="status-bar"><span>9:41</span><span class="notch"></span><span>5G ▮</span></div>
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+              <div style="font-size:12px; font-weight:700; color:#5eead4;">HYPE <span class="trade-badge-blue" style="font-size:8px;">10x</span></div>
+              <div style="font-size:8.5px; color:#9ca3af;">$1.99B OI</div>
+            </div>
+            <div style="font-size:20px; font-weight:700; letter-spacing:-0.03em;">$${livePrice.toFixed(3)}</div>
+            <div style="font-size:8.5px; color:#4ade80; margin-top:2px;">▲ +$4.12 (5.18%) · 24h</div>
+            <div style="position:relative; height:175px; margin-top:12px; border-top:1px solid rgba(255,255,255,0.06); border-bottom:1px solid rgba(255,255,255,0.06); overflow:hidden;">
+              ${bars}
+              <div style="position:absolute; right:0; top:66px; background:#22c55e; color:#04200e; font-size:8px; font-weight:800; padding:2px 5px; border-radius:4px;">$${livePrice.toFixed(2)}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:8px; color:#6b7280; margin-top:8px;">
+              <span style="color:#fff; font-weight:600;">15m</span><span>1D</span><span>1W</span><span>3M</span><span>6M</span><span>1Y</span><span>All</span>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      // Optical Blur Staggered Kinetic Typography
+      const pAnd = prog(lt, 2.95, 3.05);
+      if (pAnd < 0.5) {
+        const w1 = easeOutCubic(prog(lt, 1.9, 2.18));
+        const w2 = easeOutCubic(prog(lt, 2.22, 2.48));
+        const w3 = easeOutCubic(prog(lt, 2.48, 2.74));
+        html = `
+          <div class="kinetic-wrap" style="font-size:34px;">
+            <span style="opacity:${w1.toFixed(2)}; transform:scale(${lerp(0.92,1,w1).toFixed(3)}); filter:blur(${((1-w1)*7).toFixed(1)}px)">follow</span>
+            <span style="opacity:${w2.toFixed(2)}; transform:scale(${lerp(0.92,1,w2).toFixed(3)}); filter:blur(${((1-w2)*7).toFixed(1)}px)">every</span>
+            <span style="opacity:${w3.toFixed(2)}; transform:scale(${lerp(0.92,1,w3).toFixed(3)}); filter:blur(${((1-w3)*7).toFixed(1)}px)">move</span>
+          </div>`;
+      } else {
+        const pBig = easeOutQuint(prog(lt, 3.0, 3.35));
+        const pExpand = easeOutQuint(prog(lt, 3.48, 3.85));
+        const fontSize = lerp(64, 29, pExpand);
+        html = `
+          <div class="kinetic-wrap" style="font-size:${fontSize.toFixed(1)}px;">
+            <span style="opacity:${pBig.toFixed(2)}; filter:blur(${((1-pBig)*7).toFixed(1)}px)">and the</span>
+            ${pExpand > 0.04 ? `<span style="opacity:${pExpand.toFixed(2)}; transform:scale(${lerp(0.92,1,pExpand).toFixed(3)}); filter:blur(${((1-pExpand)*6).toFixed(1)}px); max-width:${(pExpand*310).toFixed(1)}px; overflow:hidden;">thinking behind it</span>` : ""}
+          </div>`;
+      }
+    }
+  }
+
+  el.innerHTML = html;
+}
+
+// ---------- Controls & Responsive 60fps Engine ----------
+const cells = Array.from(document.querySelectorAll(".cell"));
+const grid = document.getElementById("grid");
+const scrubber = document.getElementById("scrubber");
+const timeReadout = document.getElementById("timeReadout");
+const btnPlay = document.getElementById("btnPlay");
+const btnSpeed = document.getElementById("btnSpeed");
+const modeBento = document.getElementById("modeBento");
+const modeSingle = document.getElementById("modeSingle");
+
+let mode = "bento";
+let playing = true;
+let speed = 1.0;
+let currentTime = 0;
+let lastTs = performance.now();
+
+function rescaleRoots() {
+  cells.forEach(c => {
+    const r = c.querySelector(".scene-root");
+    const scale = Math.min(c.clientWidth / 640, c.clientHeight / 360);
+    r.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  });
+}
+window.addEventListener("resize", rescaleRoots);
+
+modeBento.onclick = () => {
+  mode = "bento";
+  modeBento.classList.add("active");
+  modeSingle.classList.remove("active");
+  grid.classList.remove("single-mode");
+  scrubber.max = "4";
+  currentTime = currentTime % 4;
+  rescaleRoots();
+};
+modeSingle.onclick = () => {
+  mode = "single";
+  modeSingle.classList.add("active");
+  modeBento.classList.remove("active");
+  grid.classList.add("single-mode");
+  scrubber.max = "24";
+  rescaleRoots();
+};
+btnPlay.onclick = () => {
+  playing = !playing;
+  btnPlay.textContent = playing ? "暂停" : "播放";
+};
+const speeds = [1.0, 0.5, 0.25];
+let speedIdx = 0;
+btnSpeed.onclick = () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  speed = speeds[speedIdx];
+  btnSpeed.textContent = speed.toFixed(speed === 0.25 ? 2 : 1) + "×";
+};
+scrubber.addEventListener("input", () => {
+  currentTime = parseFloat(scrubber.value);
+  playing = false;
+  btnPlay.textContent = "播放";
+  renderFrame();
+});
+
+function renderFrame() {
+  const dur = mode === "bento" ? 4.0 : 24.0;
+  timeReadout.textContent = `${currentTime.toFixed(2)}s / ${dur.toFixed(0)}s`;
+  scrubber.value = currentTime.toFixed(2);
+  if (mode === "bento") {
+    cells.forEach(c => {
+      const segIdx = parseInt(c.dataset.cell, 10);
+      renderFomoScene(c.querySelector(".scene-root"), segIdx * 4.0 + currentTime);
+    });
+  } else {
+    renderFomoScene(cells[0].querySelector(".scene-root"), currentTime);
+  }
+}
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+  if (playing) {
+    const dur = mode === "bento" ? 4.0 : 24.0;
+    currentTime = (currentTime + dt * speed) % dur;
+  }
+  renderFrame();
+  requestAnimationFrame(tick);
+}
+
+rescaleRoots();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

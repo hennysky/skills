@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Demo 1 — Allo × Grok Bot 逐帧复刻</title>
+<style>
+  :root {
+    --bg-page: #0d1014;
+    --cell-bg: #f6f8fa;
+    --ink: #0a0b0d;
+    --green: #12b878;
+    --green-deep: #098a59;
+    --yellow: #fde047;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-page);
+    color: #fff;
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .topbar {
+    width: min(1080px, 96vw);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(18, 184, 120, 0.16);
+    color: #4ade80;
+    border: 1px solid rgba(18, 184, 120, 0.35);
+  }
+  h1 { font-size: 15px; font-weight: 600; color: #f3f4f6; }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: rgba(255,255,255,0.07);
+    color: #e5e7eb;
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 150ms, border-color 150ms, transform 120ms;
+  }
+  .btn:hover { background: rgba(255,255,255,0.13); }
+  .btn:active { transform: scale(0.96); }
+  .btn.active {
+    background: #12b878;
+    border-color: #12b878;
+    color: #041b11;
+    font-weight: 600;
+  }
+  .scrubber-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: #9ca3af;
+  }
+  .scrubber-wrap input[type="range"] {
+    width: 130px;
+    accent-color: #12b878;
+    cursor: pointer;
+  }
+
+  /* Stage wrapper */
+  .stage-shell {
+    width: min(1080px, 96vw);
+    aspect-ratio: 1078 / 928;
+    background: #e5e9ee;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.08);
+    position: relative;
+  }
+  .grid-2x3 {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr 1fr;
+    gap: 2px;
+    background: #ffffff;
+  }
+  .grid-2x3.single-mode {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr;
+  }
+  .grid-2x3.single-mode .cell:not(:first-child) {
+    display: none;
+  }
+  .cell {
+    position: relative;
+    overflow: hidden;
+    background: var(--cell-bg);
+    container-type: size;
+  }
+  .cell-label {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    z-index: 40;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(0,0,0,0.06);
+    color: rgba(0,0,0,0.45);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  .stage-shell:hover .cell-label { opacity: 1; }
+  .cell[data-dark="true"] .cell-label {
+    background: rgba(255,255,255,0.12);
+    color: rgba(255,255,255,0.65);
+  }
+
+  /* Normalized 540x310 internal coordinate stage scaled to fill any cell */
+  .scene-root {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 540px;
+    height: 310px;
+    transform-origin: center center;
+    overflow: hidden;
+    background: var(--cell-bg);
+    color: var(--ink);
+  }
+
+  /* Shared Typography */
+  .headline {
+    position: absolute;
+    left: 0; right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: #0b0c0e;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .word {
+    display: inline-block;
+    will-change: transform, opacity;
+  }
+
+  /* Inline green phone pill */
+  .phone-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 30px;
+    border-radius: 999px;
+    background: #12b878;
+    color: #fff;
+    overflow: hidden;
+    vertical-align: middle;
+    box-shadow: 0 4px 12px rgba(18, 184, 120, 0.28);
+  }
+  .phone-pill-dots {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .phone-pill-dots i {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.92);
+    display: block;
+  }
+
+  /* iPhone mockup */
+  .iphone {
+    position: absolute;
+    left: 50%;
+    width: 266px;
+    height: 290px;
+    margin-left: -133px;
+    border-radius: 44px;
+    background: #111315;
+    padding: 9px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16), inset 0 0 0 2px #36393e;
+  }
+  .iphone-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 36px;
+    background: linear-gradient(180deg, #0ea468 0%, #16b877 100%);
+    position: relative;
+    overflow: hidden;
+    padding: 12px 12px 0;
+  }
+  .dynamic-island {
+    width: 100%;
+    height: 54px;
+    border-radius: 27px;
+    background: #070809;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 9px;
+    color: #fff;
+    position: relative;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  }
+  .di-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .di-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #3a3d42;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .di-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.18;
+  }
+  .di-sub { font-size: 9px; color: rgba(255,255,255,0.55); }
+  .di-main { font-size: 11.5px; font-weight: 600; color: #fff; }
+  .di-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .call-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .call-btn.red { background: #ef4444; }
+  .call-btn.green { background: #22c55e; }
+  .waveform {
+    display: flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 24px;
+    padding: 0 4px;
+  }
+  .waveform span {
+    width: 2.5px;
+    border-radius: 2px;
+    background: #a3e635;
+    display: block;
+  }
+  .ios-grid {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px 10px;
+    padding: 0 6px;
+  }
+  .ios-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    margin: 0 auto;
+  }
+
+  /* Chat / Quote UI */
+  .quote-bubble {
+    background: #15a76d;
+    color: #fff;
+    border-radius: 16px;
+    padding: 8px 14px;
+    font-size: 11.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(18, 184, 120, 0.22);
+  }
+  .quote-card {
+    width: 172px;
+    border-radius: 13px;
+    background: #16a86e;
+    padding: 6px;
+    box-shadow: 0 12px 26px rgba(10, 80, 50, 0.16);
+    overflow: hidden;
+  }
+  .quote-card-inner {
+    background: linear-gradient(180deg, #1b4b38 0%, #ffffff 34%, #f4f6f8 100%);
+    border-radius: 8px;
+    padding: 18px 12px 14px;
+    color: #111;
+  }
+  .quote-price {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #111827;
+  }
+  .quote-lines {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .quote-lines span {
+    height: 4px;
+    border-radius: 2px;
+    background: #e5e7eb;
+    display: block;
+  }
+  .quote-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 6px 2px;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .reply-pill {
+    background: #0b0c0e;
+    color: #fff;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 10.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.16);
+  }
+
+  /* macOS Desktop Window */
+  .mac-window {
+    position: absolute;
+    width: 396px;
+    height: 224px;
+    left: 72px;
+    top: 86px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    display: grid;
+    grid-template-columns: 142px 1fr;
+    overflow: hidden;
+    transform-origin: 268px 104px;
+  }
+  .mac-sidebar {
+    background: #f5f6f8;
+    border-right: 1px solid #ebedf0;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mac-dots {
+    display: flex;
+    gap: 5px;
+    padding-left: 2px;
+  }
+  .mac-dots i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: block;
+  }
+  .mac-search {
+    background: #ebedf0;
+    border-radius: 6px;
+    height: 20px;
+    padding: 0 7px;
+    font-size: 8.5px;
+    color: #9ca3af;
+    display: flex;
+    align-items: center;
+  }
+  .mac-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 6px;
+    border-radius: 7px;
+  }
+  .mac-item.active { background: #e5e7eb; }
+  .mac-item-dot {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .mac-item-txt { font-size: 8px; line-height: 1.25; color: #6b7280; overflow: hidden; }
+  .mac-item-txt b { display: block; color: #111827; font-size: 8.5px; }
+  .mac-chat {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    position: relative;
+  }
+  .mac-chat-header {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #f3f4f6;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 8.5px;
+    font-weight: 600;
+    color: #111827;
+  }
+  .mac-msg {
+    max-width: 78%;
+    font-size: 9px;
+    line-height: 1.35;
+    padding: 7px 10px;
+    border-radius: 11px;
+    background: #f1f2f4;
+    color: #1f2937;
+    align-self: flex-start;
+  }
+  .mac-msg.me {
+    background: #0b0c0e;
+    color: #fff;
+    align-self: flex-end;
+    border-radius: 999px;
+    padding: 6px 11px;
+  }
+
+  /* Dark Emerald Finale */
+  .emerald-bg {
+    position: absolute;
+    inset: 0;
+    background-color: #03150d;
+    background-image:
+      radial-gradient(circle at 18% 85%, rgba(16, 185, 129, 0.34), transparent 52%),
+      radial-gradient(circle at 86% 18%, rgba(6, 130, 88, 0.28), transparent 48%),
+      radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 6px 6px;
+  }
+  .allo-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 15px;
+    background: linear-gradient(145deg, #fef08a 0%, #facc15 55%, #eab308 100%);
+    box-shadow: 0 14px 36px rgba(250, 204, 21, 0.22), inset 0 1.5px 1px rgba(255,255,255,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .allo-wordmark {
+    font-size: 46px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.04em;
+    display: inline-flex;
+    align-items: center;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="title-wrap">
+      <span class="badge">DEMO 1</span>
+      <h1>Allo × Grok Bot — 24s 接力 Bento 逐帧复刻</h1>
+    </div>
+    <div class="controls">
+      <button class="btn active" id="modeBento">2×3 六宫格同屏</button>
+      <button class="btn" id="modeSingle">24s 完整单屏</button>
+      <button class="btn" id="btnPlay">暂停</button>
+      <button class="btn" id="btnSpeed">1.0×</button>
+      <div class="scrubber-wrap">
+        <span id="timeReadout">0.00s</span>
+        <input type="range" id="scrubber" min="0" max="4" step="0.01" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-shell">
+    <div class="grid-2x3" id="grid">
+      <div class="cell" data-cell="0"><span class="cell-label">01 · 0–4s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="1"><span class="cell-label">02 · 4–8s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="2"><span class="cell-label">03 · 8–12s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="3"><span class="cell-label">04 · 12–16s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="4"><span class="cell-label">05 · 16–20s</span><div class="scene-root"></div></div>
+      <div class="cell" data-cell="5"><span class="cell-label">06 · 20–24s</span><div class="scene-root"></div></div>
+    </div>
+  </div>
+
+<script>
+// ---------- Math & Easing Helpers ----------
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const prog = (t, t0, t1) => clamp((t - t0) / (t1 - t0), 0, 1);
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOutQuint = x => 1 - Math.pow(1 - x, 5);
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutBack = (x, s = 1.70158) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+function springOut(x, freq = 10, decay = 5.5) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  return 1 - Math.exp(-decay * x) * Math.cos(freq * x);
+}
+
+// ---------- Reusable Bot SVG (Fake 3D Spherical Projection!) ----------
+// yaw: -1 (look left) .. 0 (front) .. +1 (look right)
+// pitch: -1 (look up) .. 0 .. +1 (look down)
+function botSVG({
+  size = 64,
+  yaw = 0,
+  pitch = 0,
+  headset = true,
+  headsetY = 0,
+  headsetRot = 0,
+  headsetScale = 1,
+  headsetOpacity = 1,
+  blink = 0, // 0 open, 1 closed
+  inverted = false, // white head on dark bg
+  stretchX = 1,
+  stretchY = 1,
+  bodyRot = 0,
+} = {}) {
+  const headFill = inverted ? "#ffffff" : "#090a0c";
+  const eyeFill = inverted ? "#090a0c" : "#ffffff";
+  const green = "#12b878";
+  const eyeOffsetX = yaw * 15;
+  const eyeOffsetY = pitch * 14;
+  const eyeScaleX = Math.max(0.25, 1 - Math.abs(yaw) * 0.42);
+  const eyeScaleY = Math.max(0.12, 1 - blink * 0.9);
+  const eyesVisible = Math.abs(pitch) < 0.88 && Math.abs(yaw) < 0.92;
+
+  // Fake 3D earcup positions
+  const leftCupX = 22 + yaw * 18;
+  const rightCupX = 78 + yaw * 14;
+  const leftCupRx = Math.max(1.5, 7 * (1 - Math.max(0, yaw) * 0.75));
+  const rightCupRx = Math.max(1.5, 7 * (1 - Math.max(0, -yaw) * 0.75));
+  const micX = 36 + yaw * 24;
+  const micEndX = 48 + yaw * 16;
+
+  return `
+  <svg width="${size}" height="${size}" viewBox="0 0 100 100" style="overflow:visible; display:block;">
+    <g transform="translate(50,50) rotate(${bodyRot.toFixed(1)}) scale(${stretchX.toFixed(3)},${stretchY.toFixed(3)}) translate(-50,-50)">
+      <!-- Head Sphere -->
+      <circle cx="50" cy="52" r="28" fill="${headFill}" />
+      ${eyesVisible ? `
+      <g transform="translate(${(50 + eyeOffsetX).toFixed(1)}, ${(52 + eyeOffsetY).toFixed(1)}) scale(${eyeScaleX.toFixed(2)}, ${eyeScaleY.toFixed(2)})">
+        <rect x="-9" y="-6.5" width="5.2" height="12.5" rx="2.6" fill="${eyeFill}" />
+        <rect x="3.8" y="-6.5" width="5.2" height="12.5" rx="2.6" fill="${eyeFill}" />
+      </g>` : ""}
+      ${headset ? `
+      <g opacity="${headsetOpacity.toFixed(2)}" transform="translate(50, ${(52 + headsetY).toFixed(1)}) rotate(${headsetRot.toFixed(1)}) scale(${headsetScale.toFixed(3)}) translate(-50,-52)">
+        <!-- Headband -->
+        <path d="M ${leftCupX.toFixed(1)} 50 A 29 29 0 0 1 ${rightCupX.toFixed(1)} 50" fill="none" stroke="${green}" stroke-width="5.5" stroke-linecap="round" />
+        <!-- Left & Right Earcups -->
+        <ellipse cx="${leftCupX.toFixed(1)}" cy="53" rx="${leftCupRx.toFixed(1)}" ry="11.5" fill="${green}" />
+        <ellipse cx="${rightCupX.toFixed(1)}" cy="53" rx="${rightCupRx.toFixed(1)}" ry="11.5" fill="${green}" />
+        <!-- Boom Mic -->
+        <path d="M ${leftCupX.toFixed(1)} 60 Q ${micX.toFixed(1)} 72 ${micEndX.toFixed(1)} 70" fill="none" stroke="${green}" stroke-width="3.2" stroke-linecap="round" />
+        <ellipse cx="${micEndX.toFixed(1)}" cy="70" rx="5.2" ry="3.2" fill="${green}" />
+      </g>` : ""}
+    </g>
+  </svg>`;
+}
+
+function phoneIconSVG(color = "#fff", size = 13) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}">
+    <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+  </svg>`;
+}
+
+function alloLogoSVG() {
+  return `<div class="allo-icon">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <path d="M10.8 14.5c1.8 3.6 4.7 6.5 8.3 8.3l2.8-2.8a1.3 1.3 0 011.3-.3c1.4.47 2.9.72 4.5.72a1.3 1.3 0 011.3 1.3v4.4a1.3 1.3 0 01-1.3 1.3C16.1 27.4 6.6 17.9 6.6 6.3A1.3 1.3 0 017.9 5h4.4a1.3 1.3 0 011.3 1.3c0 1.6.25 3.1.72 4.5a1.3 1.3 0 01-.32 1.3l-3.2 2.4z" fill="#091d14"/>
+      <path d="M23.5 7l1.2 3.3L28 11.5l-3.3 1.2L23.5 16l-1.2-3.3L19 11.5l3.3-1.2L23.5 7z" fill="#091d14"/>
+      <path d="M29 14.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6z" fill="#091d14"/>
+    </svg>
+  </div>`;
+}
+
+function iphoneHTML({ top = 160, scale = 1, forwarded = 0, wavePhase = 0, opacity = 1 }) {
+  const bars = [0.45, 0.9, 0.65, 1.0, 0.55, 0.85, 0.4, 0.75, 0.5].map((h, i) => {
+    const dyn = 4 + Math.abs(Math.sin(wavePhase * 9 + i * 0.9)) * 16 * h;
+    return `<span style="height:${dyn.toFixed(1)}px"></span>`;
+  }).join("");
+
+  const icons = [
+    { bg: "#22c55e", label: "📹" },
+    { bg: "#ffffff", label: `<span style="font-size:8px;color:#ef4444;line-height:1">Tue</span><span style="font-size:18px;color:#111;line-height:1">1</span>` },
+    { bg: "linear-gradient(135deg,#fef08a,#f472b6,#60a5fa)", label: "✿" },
+    { bg: "#d1d5db", label: "📷" },
+    { bg: "linear-gradient(180deg,#38bdf8,#2563eb)", label: "✉️" },
+    { bg: "#fef9c3", label: "📝" },
+    { bg: "#ffffff", label: "☰" },
+    { bg: "#18181b", label: "🕒" },
+  ];
+
+  return `
+  <div class="iphone" style="top:${top.toFixed(1)}px; transform:scale(${scale.toFixed(3)}); opacity:${opacity.toFixed(2)};">
+    <div class="iphone-screen">
+      <div class="dynamic-island">
+        <div class="di-left">
+          <div class="di-avatar" style="background:${forwarded > 0.5 ? '#ffffff' : '#6b7280'}">
+            ${forwarded > 0.5
+              ? botSVG({ size: 28, yaw: 0.15, headset: true, inverted: true })
+              : `<svg width="20" height="20" viewBox="0 0 24 24" fill="#d1d5db"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>`}
+          </div>
+          <div class="di-text">
+            <span class="di-sub">${forwarded > 0.5 ? 'Grok Bot' : 'mobile'}</span>
+            <span class="di-main">${forwarded > 0.5 ? 'Forwarding Call' : 'Gonzalo Rascon'}</span>
+          </div>
+        </div>
+        <div class="di-right">
+          ${forwarded > 0.5
+            ? `<div class="waveform">${bars}</div><div class="call-btn red">${phoneIconSVG('#fff', 12)}</div>`
+            : `<div class="call-btn red">${phoneIconSVG('#fff', 12)}</div><div class="call-btn green">${phoneIconSVG('#fff', 12)}</div>`}
+        </div>
+      </div>
+      <div class="ios-grid">
+        ${icons.map(ic => `<div class="ios-icon" style="background:${ic.bg}; font-size:18px;">${ic.label}</div>`).join("")}
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------- Master 24-second Continuous Renderer ----------
+function renderAlloScene(el, t) {
+  const cellEl = el.parentElement;
+  let isDark = false;
+  let html = "";
+
+  // Segment 1: 0.0 - 4.0s (Ball bounce smear -> Headset drops -> "Give your [bot] a phone")
+  if (t < 4.0) {
+    const lt = t;
+    const pDrop = prog(lt, 0.0, 0.65);
+    const pLand = prog(lt, 0.65, 1.0);
+    const pLookUp = prog(lt, 0.9, 1.3);
+    const pHeadset = prog(lt, 1.3, 2.0);
+    const pSquish = prog(lt, 1.95, 2.35);
+
+    const bx = lerp(45, 0, easeOutCubic(pDrop));
+    const by = lt < 0.65
+      ? lerp(-115, 0, easeOutCubic(pDrop))
+      : Math.sin(pSquish * Math.PI) * 7;
+
+    // Directional stretch during fly-in, squash on impact & headset snap
+    let sx = 1, sy = 1, rot = 0;
+    if (lt < 0.65) {
+      const vel = Math.sin(pDrop * Math.PI);
+      sx = 1 + vel * 0.65;
+      sy = 1 - vel * 0.24;
+      rot = -32 * (1 - pDrop);
+    } else if (lt < 1.0) {
+      const b = Math.sin(pLand * Math.PI);
+      sx = 1 + b * 0.14;
+      sy = 1 - b * 0.14;
+    } else if (lt >= 1.95 && lt < 2.35) {
+      const b = Math.sin(pSquish * Math.PI);
+      sx = 1 + b * 0.12;
+      sy = 1 - b * 0.12;
+    }
+
+    const pitch = lt < 1.9 ? -Math.sin(pLookUp * Math.PI * 0.5) * (1 - prog(lt, 1.85, 2.15)) : 0;
+    const yaw = lt > 2.3 ? Math.sin((lt - 2.3) * 2.4) * 0.22 : 0;
+    const blink = (lt > 0.82 && lt < 0.92) ? 1 : 0;
+
+    const hsE = easeOutCubic(pHeadset);
+    const showHeadset = lt >= 1.28;
+    const hsY = lerp(-96, 0, hsE);
+    const hsRot = lerp(-160, 0, hsE);
+    const hsScale = lerp(0.55, 1, hsE);
+
+    // Words fade-in around bot
+    const w1 = easeOutCubic(prog(lt, 2.15, 2.45));
+    const w2 = easeOutCubic(prog(lt, 2.45, 2.75));
+    const w3 = easeOutCubic(prog(lt, 2.75, 3.05));
+    const w4 = easeOutCubic(prog(lt, 3.05, 3.35));
+
+    html = `
+      <div class="headline" style="top:134px; gap:10px;">
+        <span style="display:inline-flex; gap:7px; width:132px; justify-content:flex-end;">
+          <span class="word" style="opacity:${w1}; transform:translateY(${(1-w1)*10}px)">Give</span>
+          <span class="word" style="opacity:${w2}; transform:translateY(${(1-w2)*10}px)">your</span>
+        </span>
+        <span style="width:74px; height:74px; display:inline-flex; align-items:center; justify-content:center; transform:translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px)">
+          ${botSVG({
+            size: 74, yaw, pitch, blink,
+            headset: showHeadset, headsetY: hsY, headsetRot: hsRot, headsetScale: hsScale, headsetOpacity: clamp(pHeadset * 2),
+            stretchX: sx, stretchY: sy, bodyRot: rot
+          })}
+        </span>
+        <span style="display:inline-flex; gap:7px; width:132px; justify-content:flex-start;">
+          <span class="word" style="opacity:${w3}; transform:translateY(${(1-w3)*10}px)">a</span>
+          <span class="word" style="opacity:${w4}; transform:translateY(${(1-w4)*10}px)">phone</span>
+        </span>
+      </div>`;
+  }
+
+  // Segment 2: 4.0 - 8.0s ("Give your [bot] a phone" -> "Its own [pill] number" -> iPhone rises)
+  else if (t < 8.0) {
+    const lt = t - 4.0;
+    const pLeave = easeInOutCubic(prog(lt, 0.3, 0.85));
+    const pOwn = easeOutCubic(prog(lt, 0.85, 1.35));
+    const pNum = easeOutCubic(prog(lt, 1.25, 1.6));
+    const pPill = springOut(prog(lt, 1.65, 2.3), 8, 5.8);
+    const pPhoneOut = easeInOutCubic(prog(lt, 2.75, 3.15));
+    const pPhoneIn = easeOutQuint(prog(lt, 2.95, 3.65));
+
+    const botY = lt < 2.8
+      ? lerp(134, 174, pLeave)
+      : lerp(174, 108, pPhoneIn);
+    const botX = lerp(0, 26, pPhoneIn);
+    const yaw = lt < 1.6 ? 0.15 * (1 - pLeave) : (lt < 2.8 ? Math.sin((lt - 1.6) * 2.5) * 0.12 : -0.25 * pPhoneIn);
+    const pitch = lt > 1.7 && lt < 2.6 ? -0.28 * Math.sin(prog(lt, 1.7, 2.6) * Math.PI) : 0.25 * pPhoneIn;
+
+    const pillW = Math.max(0, pPill * 92);
+    const pillPad = Math.max(0, pPill * 10);
+    const pillMargin = Math.max(0, pPill * 8);
+
+    html = `
+      <!-- Leaving "Give your ... a phone" -->
+      <div class="headline" style="top:134px; gap:10px; opacity:${(1 - pLeave).toFixed(2)}; transform:translateY(${(-pLeave * 22).toFixed(1)}px)">
+        <span style="width:132px; text-align:right;">Give your</span>
+        <span style="width:74px;"></span>
+        <span style="width:132px; text-align:left;">a phone</span>
+      </div>
+
+      <!-- "Its own [pill] number" with Inline Push-Apart -->
+      <div class="headline" style="top:92px; opacity:${(pOwn * (1 - pPhoneOut)).toFixed(2)}; transform:translateY(${((1 - pOwn) * 14 - pPhoneOut * 20).toFixed(1)}px)">
+        <span>Its own</span>
+        <span class="phone-pill" style="width:${pillW.toFixed(1)}px; padding:0 ${pillPad.toFixed(1)}px; margin:0 ${pillMargin.toFixed(1)}px; transform:scale(${clamp(pPill,0,1.08).toFixed(3)}); opacity:${clamp(pPill*1.6).toFixed(2)}">
+          ${phoneIconSVG('#fff', 12)}
+          <span class="phone-pill-dots">${'<i></i>'.repeat(8)}</span>
+        </span>
+        <span style="opacity:${pNum.toFixed(2)}">number</span>
+      </div>
+
+      <!-- Rising iPhone -->
+      ${pPhoneIn > 0.01 ? iphoneHTML({ top: lerp(320, 210, pPhoneIn), opacity: clamp(pPhoneIn * 1.4) }) : ""}
+
+      <!-- Bot -->
+      <div style="position:absolute; left:50%; top:${botY.toFixed(1)}px; transform:translate(calc(-50% + ${botX.toFixed(1)}px), 0)">
+        ${botSVG({ size: 70, yaw, pitch, headset: true })}
+      </div>`;
+  }
+
+  // Segment 3: 8.0 - 12.0s (Bot dives into Dynamic Island -> "Answers your calls" -> "Text your customers")
+  else if (t < 12.0) {
+    const lt = t - 8.0;
+    const pDive = easeInOutCubic(prog(lt, 0.25, 0.9));
+    const pRiseMore = easeOutQuint(prog(lt, 0.7, 1.35));
+    const pForward = prog(lt, 0.85, 1.05);
+    const pAns1 = easeOutCubic(prog(lt, 1.45, 1.75));
+    const pAns2 = easeOutCubic(prog(lt, 1.75, 2.05));
+    const pAns3 = easeOutCubic(prog(lt, 2.05, 2.35));
+    const pSwapOut = easeInOutCubic(prog(lt, 2.75, 3.2));
+    const pTextIn = easeOutCubic(prog(lt, 3.15, 3.65));
+    const pBubble = springOut(prog(lt, 3.45, 3.95), 9, 5.5);
+
+    const phoneTop = lerp(210, 128, pRiseMore) + pSwapOut * 210;
+    const botVisible = pDive < 0.92;
+    const botX = lerp(26, -88, pDive);
+    const botY = lerp(108, 178, pDive);
+    const botScale = lerp(1, 0.35, pDive);
+
+    html = `
+      <!-- Answers your calls -->
+      <div class="headline" style="top:54px; gap:8px; opacity:${(1 - pSwapOut).toFixed(2)}; transform:translateY(${(-pSwapOut * 18).toFixed(1)}px)">
+        <span class="word" style="opacity:${pAns1}; transform:translateY(${(1-pAns1)*10}px)">Answers</span>
+        <span class="word" style="opacity:${pAns2}; transform:translateY(${(1-pAns2)*10}px)">your</span>
+        <span class="word" style="opacity:${pAns3}; transform:translateY(${(1-pAns3)*10}px)">calls</span>
+      </div>
+
+      ${pSwapOut < 0.98 ? iphoneHTML({ top: phoneTop, forwarded: pForward, wavePhase: lt, opacity: 1 - pSwapOut * 0.8 }) : ""}
+
+      ${botVisible ? `
+      <div style="position:absolute; left:50%; top:${botY.toFixed(1)}px; transform:translate(calc(-50% + ${botX.toFixed(1)}px), 0) scale(${botScale.toFixed(3)})">
+        ${botSVG({ size: 70, yaw: lerp(-0.25, -0.55, pDive), pitch: 0.25, headset: true })}
+      </div>` : ""}
+
+      <!-- Text your customers + green typing bubble -->
+      ${pTextIn > 0.01 ? `
+      <div class="headline" style="top:76px; gap:8px; opacity:${pTextIn.toFixed(2)}; transform:translateY(${((1-pTextIn)*14).toFixed(1)}px)">
+        <span>Text</span>
+        <span style="opacity:${easeOutCubic(prog(lt, 3.3, 3.55)).toFixed(2)}">your</span>
+        <span style="opacity:${easeOutCubic(prog(lt, 3.5, 3.8)).toFixed(2)}">customers</span>
+      </div>
+      <div style="position:absolute; left:50%; top:166px; transform:translate(-50%, 0); display:flex; align-items:center; gap:14px; opacity:${pTextIn.toFixed(2)}">
+        ${botSVG({ size: 62, yaw: 0.48 * pBubble, headset: true })}
+        <div class="quote-bubble" style="min-width:44px; height:28px; border-radius:999px; transform:scale(${clamp(pBubble,0,1.12).toFixed(3)}) rotate(${((1-pBubble)*14).toFixed(1)}deg)">
+          •••
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  // Segment 4: 12.0 - 16.0s (Chat bubble grows -> Quote $1,000.00 -> Reply -> macOS Desktop Window)
+  else if (t < 16.0) {
+    const lt = t - 12.0;
+    const pHi = easeOutQuint(prog(lt, 0.35, 0.85));
+    const pQuote = easeOutQuint(prog(lt, 1.0, 1.55));
+    const pReplyDot = springOut(prog(lt, 1.75, 2.15), 9, 5.5);
+    const pReplyTxt = easeOutQuint(prog(lt, 2.15, 2.55));
+    const pOut = easeInOutCubic(prog(lt, 2.75, 3.15));
+    const pMac = easeOutQuint(prog(lt, 3.1, 3.75));
+
+    const bubbleText = lt < 0.45 ? "•••"
+      : lt < 0.85 ? "Hi Gonzalo!"
+      : "Hi Gonzalo! Here's your quote:";
+    const bubbleW = lt < 0.45 ? 48 : (lt < 0.95 ? lerp(48, 108, pHi) : lerp(108, 198, pQuote));
+    const groupTop = lerp(166, 86, pQuote);
+    const groupX = lerp(0, -14, pQuote);
+
+    html = `
+      <!-- Text your customers fading out -->
+      <div class="headline" style="top:76px; opacity:${(1 - pQuote).toFixed(2)}; transform:translateY(${(-pQuote * 20).toFixed(1)}px)">
+        Text your customers
+      </div>
+
+      <!-- Chat + Quote Card -->
+      ${pOut < 0.98 ? `
+      <div style="position:absolute; left:50%; top:${groupTop.toFixed(1)}px; transform:translate(calc(-50% + ${groupX.toFixed(1)}px), ${(-pOut * 24).toFixed(1)}px); opacity:${(1 - pOut).toFixed(2)}; display:flex; align-items:flex-start; gap:12px;">
+        <div style="margin-top:2px;">
+          ${botSVG({ size: lerp(62, 46, pQuote), yaw: 0.42, headset: true })}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px; align-items:flex-start;">
+          <div class="quote-bubble" style="width:${bubbleW.toFixed(1)}px; height:30px; overflow:hidden;">
+            ${bubbleText}
+          </div>
+          ${pQuote > 0.05 ? `
+          <div class="quote-card" style="opacity:${pQuote.toFixed(2)}; transform-origin:top left; transform:scale(${lerp(0.84, 1, pQuote).toFixed(3)}) translateY(${((1-pQuote)*-8).toFixed(1)}px)">
+            <div class="quote-card-inner">
+              <div class="quote-price">$1,000.00</div>
+              <div class="quote-lines">
+                <span style="width:74%"></span>
+                <span style="width:48%"></span>
+              </div>
+            </div>
+            <div class="quote-footer">
+              <span>Project Quote</span>
+              <span>📎</span>
+            </div>
+          </div>` : ""}
+        </div>
+      </div>
+
+      ${pReplyDot > 0.02 ? `
+      <div style="position:absolute; right:56px; bottom:32px; opacity:${(clamp(pReplyDot) * (1 - pOut)).toFixed(2)}; transform:scale(${clamp(pReplyDot, 0, 1.1).toFixed(3)})">
+        <div class="reply-pill">${pReplyTxt > 0.4 ? "Thanks, that was fast!" : "•••"}</div>
+      </div>` : ""}` : ""}
+
+      <!-- Prepares your call-back list + macOS Window -->
+      ${pMac > 0.01 ? `
+      <div class="headline" style="top:34px; font-size:24px; opacity:${pMac.toFixed(2)}; transform:translateY(${((1-pMac)*14).toFixed(1)}px)">
+        Prepares your call-back list
+      </div>
+      <div class="mac-window" style="opacity:${pMac.toFixed(2)}; transform:translateY(${((1-pMac)*44).toFixed(1)}px)">
+        <div class="mac-sidebar">
+          <div class="mac-dots">
+            <i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i>
+          </div>
+          <div class="mac-search">🔍 Search</div>
+          <div class="mac-item active">
+            <div class="mac-item-dot" style="background:#111; display:flex; align-items:center; justify-content:center">${botSVG({size:18, headset:true})}</div>
+            <div class="mac-item-txt"><b>Front Desk</b>Marie called back...</div>
+          </div>
+          <div class="mac-item">
+            <div class="mac-item-dot" style="background:#38bdf8"></div>
+            <div class="mac-item-txt"><b>Personal Assistant</b>Your car's due...</div>
+          </div>
+          <div class="mac-item">
+            <div class="mac-item-dot" style="background:#4ade80"></div>
+            <div class="mac-item-txt"><b>Executive Assistant</b>The accountant...</div>
+          </div>
+        </div>
+        <div class="mac-chat">
+          <div class="mac-chat-header">Front Desk</div>
+          <div class="mac-msg">14 missed calls today. Your callback list is ready.</div>
+        </div>
+      </div>` : ""}
+    `;
+  }
+
+  // Segment 5: 16.0 - 20.0s (macOS Window Zoom-in -> Chat flow -> Cut to Dark Emerald Allo Icon)
+  else if (t < 20.0) {
+    const lt = t - 16.0;
+    const pZoom = easeInOutCubic(prog(lt, 0.2, 1.05));
+    const pMsg2 = easeOutCubic(prog(lt, 0.75, 1.1));
+    const pMsg3 = easeOutCubic(prog(lt, 1.05, 1.4));
+    const pMe = springOut(prog(lt, 1.45, 1.95), 9, 5.8);
+    const pMsg4 = easeOutCubic(prog(lt, 2.0, 2.4));
+    const pCut = prog(lt, 2.85, 3.05);
+    const pLogo = springOut(prog(lt, 2.95, 3.55), 8.5, 5.2);
+
+    if (pCut < 0.5) {
+      const winScale = lerp(1, 1.56, pZoom);
+      const winTx = lerp(0, -64, pZoom);
+      const winTy = lerp(0, -48, pZoom);
+      html = `
+        <div class="headline" style="top:34px; font-size:24px; opacity:${(1 - pZoom * 1.4).toFixed(2)}; transform:translateY(${(-pZoom * 24).toFixed(1)}px)">
+          Prepares your call-back list
+        </div>
+        <div class="mac-window" style="transform:translate(${winTx.toFixed(1)}px, ${winTy.toFixed(1)}px) scale(${winScale.toFixed(3)})">
+          <div class="mac-sidebar">
+            <div class="mac-dots">
+              <i style="background:#ef4444"></i><i style="background:#f59e0b"></i><i style="background:#22c55e"></i>
+            </div>
+            <div class="mac-search">🔍 Search</div>
+            <div class="mac-item active">
+              <div class="mac-item-dot" style="background:#111; display:flex; align-items:center; justify-content:center">${botSVG({size:18, headset:true})}</div>
+              <div class="mac-item-txt"><b>Front Desk</b>Marie called back...</div>
+            </div>
+            <div class="mac-item">
+              <div class="mac-item-dot" style="background:#38bdf8"></div>
+              <div class="mac-item-txt"><b>Personal Assistant</b>Your car's due...</div>
+            </div>
+            <div class="mac-item">
+              <div class="mac-item-dot" style="background:#4ade80"></div>
+              <div class="mac-item-txt"><b>Executive Assistant</b>The accountant...</div>
+            </div>
+          </div>
+          <div class="mac-chat">
+            <div class="mac-chat-header" style="opacity:${(1 - pZoom).toFixed(2)}">Front Desk</div>
+            <div class="mac-msg">14 missed calls today. Your callback list is ready.</div>
+            ${pMsg2 > 0.02 ? `<div class="mac-msg" style="opacity:${pMsg2.toFixed(2)}; transform:translateY(${((1-pMsg2)*8).toFixed(1)}px)">Want to start calling them back?</div>` : ""}
+            ${pMsg3 > 0.02 ? `<div class="mac-msg" style="opacity:${pMsg3.toFixed(2)}; transform:translateY(${((1-pMsg3)*8).toFixed(1)}px)">Your Power Dialer session is ready. Want to start calling?</div>` : ""}
+            ${pMe > 0.02 ? `<div class="mac-msg me" style="opacity:${clamp(pMe).toFixed(2)}; transform:scale(${clamp(pMe,0,1.06).toFixed(3)})">Let's go, I'll call them now.</div>` : ""}
+            ${pMsg4 > 0.02 ? `<div class="mac-msg" style="opacity:${pMsg4.toFixed(2)}; transform:translateY(${((1-pMsg4)*8).toFixed(1)}px)">Open Allo and hit Start. I'll text the ones you miss.</div>` : ""}
+          </div>
+        </div>`;
+    } else {
+      isDark = true;
+      html = `
+        <div class="emerald-bg"></div>
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">
+          <div style="transform:scale(${lerp(0.65, 1, pLogo).toFixed(3)}); opacity:${clamp(pLogo*1.5).toFixed(2)}">
+            ${alloLogoSVG()}
+          </div>
+        </div>`;
+    }
+  }
+
+  // Segment 6: 20.0 - 24.0s (Allo Icon slides left & reveals "allo" -> "Connect Allo to [bot] Grok Bot")
+  else {
+    isDark = true;
+    const lt = t - 20.0;
+    const pReveal = easeOutQuint(prog(lt, 0.25, 1.0));
+    const pFade1 = easeInOutCubic(prog(lt, 1.35, 1.75));
+    const pConn = easeOutCubic(prog(lt, 1.75, 2.2));
+    const pBotPush = springOut(prog(lt, 2.25, 2.95), 8.2, 5.4);
+
+    const letters = ["a", "l", "l", "o"].map((ch, idx) => {
+      const lp = easeOutCubic(prog(lt, 0.35 + idx * 0.09, 0.72 + idx * 0.09));
+      return `<span style="opacity:${lp.toFixed(2)}; transform:translateX(${((1-lp)*-8).toFixed(1)}px)">${ch}</span>`;
+    }).join("");
+
+    const botSlotW = Math.max(0, pBotPush * 52);
+    const botYaw = lt > 2.6 ? Math.sin((lt - 2.6) * 4.2) * 0.38 : -0.2;
+
+    html = `
+      <div class="emerald-bg"></div>
+
+      <!-- Yellow Allo Icon + "allo" wordmark -->
+      ${pFade1 < 0.98 ? `
+      <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; opacity:${(1 - pFade1).toFixed(2)}; transform:scale(${(1 - pFade1 * 0.06).toFixed(3)})">
+        <div style="display:flex; align-items:center; gap:${(pReveal * 12).toFixed(1)}px;">
+          ${alloLogoSVG()}
+          <div class="allo-wordmark" style="width:${(pReveal * 92).toFixed(1)}px; overflow:hidden;">
+            ${letters}
+          </div>
+        </div>
+      </div>` : ""}
+
+      <!-- "Connect Allo to [bot] Grok Bot" -->
+      ${pConn > 0.01 ? `
+      <div class="headline" style="top:138px; color:#ffffff; font-size:25px; opacity:${pConn.toFixed(2)}; transform:translateY(${((1-pConn)*12).toFixed(1)}px)">
+        <span>Connect Allo to</span>
+        <span style="display:inline-flex; align-items:center; justify-content:center; width:${botSlotW.toFixed(1)}px; margin:0 ${(pBotPush * 7).toFixed(1)}px; overflow:visible; transform:scale(${clamp(pBotPush, 0, 1.1).toFixed(3)}); opacity:${clamp(pBotPush*1.6).toFixed(2)}">
+          ${botSVG({ size: 50, yaw: botYaw, headset: true, inverted: true })}
+        </span>
+        <span>Grok Bot</span>
+      </div>` : ""}
+    `;
+  }
+
+  cellEl.dataset.dark = isDark ? "true" : "false";
+  el.innerHTML = html;
+}
+
+// ---------- Responsive Scaling & Animation Loop ----------
+const roots = Array.from(document.querySelectorAll(".scene-root"));
+const grid = document.getElementById("grid");
+const scrubber = document.getElementById("scrubber");
+const timeReadout = document.getElementById("timeReadout");
+const btnPlay = document.getElementById("btnPlay");
+const btnSpeed = document.getElementById("btnSpeed");
+const modeBento = document.getElementById("modeBento");
+const modeSingle = document.getElementById("modeSingle");
+
+let mode = "bento"; // "bento" (4s loop across 6 cells) | "single" (24s full film)
+let playing = true;
+let speed = 1.0;
+let currentTime = 0;
+let lastTs = performance.now();
+
+function rescaleRoots() {
+  roots.forEach(r => {
+    const parent = r.parentElement;
+    const scale = Math.min(parent.clientWidth / 540, parent.clientHeight / 310);
+    r.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  });
+}
+window.addEventListener("resize", rescaleRoots);
+
+modeBento.onclick = () => {
+  mode = "bento";
+  modeBento.classList.add("active");
+  modeSingle.classList.remove("active");
+  grid.classList.remove("single-mode");
+  scrubber.max = "4";
+  currentTime = currentTime % 4;
+  rescaleRoots();
+};
+modeSingle.onclick = () => {
+  mode = "single";
+  modeSingle.classList.add("active");
+  modeBento.classList.remove("active");
+  grid.classList.add("single-mode");
+  scrubber.max = "24";
+  rescaleRoots();
+};
+btnPlay.onclick = () => {
+  playing = !playing;
+  btnPlay.textContent = playing ? "暂停" : "播放";
+};
+const speeds = [1.0, 0.5, 0.25];
+let speedIdx = 0;
+btnSpeed.onclick = () => {
+  speedIdx = (speedIdx + 1) % speeds.length;
+  speed = speeds[speedIdx];
+  btnSpeed.textContent = speed.toFixed(speed === 0.25 ? 2 : 1) + "×";
+};
+scrubber.addEventListener("input", () => {
+  currentTime = parseFloat(scrubber.value);
+  playing = false;
+  btnPlay.textContent = "播放";
+  renderFrame();
+});
+
+function renderFrame() {
+  const dur = mode === "bento" ? 4.0 : 24.0;
+  timeReadout.textContent = `${currentTime.toFixed(2)}s / ${dur.toFixed(0)}s`;
+  scrubber.value = currentTime.toFixed(2);
+  if (mode === "bento") {
+    for (let i = 0; i < 6; i++) {
+      renderAlloScene(roots[i], i * 4.0 + currentTime);
+    }
+  } else {
+    renderAlloScene(roots[0], currentTime);
+  }
+}
+
+function tick(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+  if (playing) {
+    const dur = mode === "bento" ? 4.0 : 24.0;
+    currentTime = (currentTime + dt * speed) % dur;
+  }
+  renderFrame();
+  requestAnimationFrame(tick);
+}
+
+rescaleRoots();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
