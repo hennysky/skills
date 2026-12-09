@@ -15,6 +15,7 @@
 | [hennysky-haina-selection-daily](./hennysky-haina-selection-daily/) | 1.1.1 | 一句话跑完亚马逊装饰画选品日报：拉数据、抓图、逐张看图纠错、出分级看图报告 | 一个 haina-selection MCP 数据源（需管理员给地址和 token） |
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
+| [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.0 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠（WebGL2 捏脸、5 大道具、多帧场景含闪身步、两层罗盘、7 人设、分类词库、番茄钟、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
 
 ### 海纳选品日报长什么样
 
@@ -221,6 +222,7 @@ cd ~/.workbuddy/skills/hennysky-visual-planning && node bin/visualplan.mjs docto
 - 「把这个 B 站视频做成讲义」
 - 「跑一下今天的选品日报」
 - 「用可捏脸首屏 skill，帮我做一个暗黑极客风/二次元风的个人官网首屏」
+- 「用桌宠 skill（hennysky-squish-pet），拿这张照片帮我定制一个 Mac/Win 双击桌宠」
 
 也可以叫英文名 `$hennysky-visual-planning`（旧名 `$visual-planning` 同样有效）。
 

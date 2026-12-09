@@ -1,0 +1,14 @@
+{
+  "petName": "Ethan 小桌宠",
+  "ownerName": "老板",
+  "version": "0.1.0",
+  "defaultPersona": "work",
+  "welcomeMessage": "嗨！今天也在工位陪你，累了就捏捏我的脸~",
+  "authorSignature": "定制自 · 小红书 @Ethan桌宠工坊",
+  "requireActivation": false,
+  "updateCheckUrl": "https://api.github.com/repos/hennysky/squish-pet/releases/latest",
+  "customLines": [
+    "今天也要按时下班，绝不内耗！",
+    "方案写完就奖励自己一杯冰美式~"
+  ]
+}
