@@ -44,7 +44,7 @@ export async function checkForUpdate(
       return {
         latestVersion: latest,
         downloadUrl,
-        notes: (data.body || data.notes || '').slice(0, 140),
+        notes: (data.body || data.notes || '').trim().slice(0, 2000),
       };
     }
     return null;

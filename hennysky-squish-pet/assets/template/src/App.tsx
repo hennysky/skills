@@ -27,6 +27,7 @@ import {
 import { PetStage } from './pet/PetStage';
 import { RadialCompass, type PomodoroState } from './pet/RadialCompass';
 import { sfx } from './pet/sound';
+import { UpdateModal } from './pet/UpdateModal';
 import { checkForUpdate, type UpdateInfo } from './pet/updater';
 
 const MIN_PET_SIZE = 140;
@@ -79,6 +80,7 @@ export function App() {
   const [authorConfig, setAuthorConfig] = useState<AuthorPetConfig>(defaultAuthorConfig);
   const [activated, setActivated] = useState(true);
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [route, setRoute] = useState<PetRoute>('bighead');
   const [tool, setTool] = useState<ToolMode>('squish');
   const [toolSeq, setToolSeq] = useState(0);
@@ -131,7 +133,10 @@ export function App() {
       }
       if (cfg.updateCheckUrl) {
         checkForUpdate(cfg.version, cfg.updateCheckUrl).then((info) => {
-          if (info) setUpdateInfo(info);
+          if (info) {
+            setUpdateInfo(info);
+            setUpdateModalOpen(true);
+          }
         });
       }
     });
@@ -267,6 +272,7 @@ export function App() {
     const info = await checkForUpdate(authorConfig.version, authorConfig.updateCheckUrl);
     if (info) {
       setUpdateInfo(info);
+      setUpdateModalOpen(true);
     } else {
       setInstantSpeech((prev) => ({
         text: `当前已经是最新版本 v${authorConfig.version} 啦！`,
@@ -316,16 +322,16 @@ export function App() {
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden">
-      {/* Subtle GitHub Auto-Update Banner */}
-      {updateInfo && (
-        <div className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-300/45 bg-slate-950/92 px-3.5 py-1.5 text-xs text-slate-100 shadow-2xl backdrop-blur-xl">
-          <span>✨ 发现新版本 v{updateInfo.latestVersion}</span>
+      {/* Subtle GitHub Auto-Update Banner (when modal dismissed) */}
+      {updateInfo && !updateModalOpen && (
+        <div className="fixed top-2 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300/45 bg-slate-950/92 px-3 py-1 text-[11px] text-slate-100 shadow-2xl backdrop-blur-xl">
+          <span>✨ 新版 v{updateInfo.latestVersion}</span>
           <button
             type="button"
-            onClick={() => openExternalUrl(updateInfo.downloadUrl)}
-            className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950 transition hover:bg-amber-300"
+            onClick={() => setUpdateModalOpen(true)}
+            className="rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-slate-950 transition hover:bg-amber-300"
           >
-            去更新
+            看更新
           </button>
           <button
             type="button"
@@ -455,6 +461,11 @@ export function App() {
       </div>
 
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <UpdateModal
+        info={updateModalOpen ? updateInfo : null}
+        currentVersion={authorConfig.version}
+        onClose={() => setUpdateModalOpen(false)}
+      />
       <FeedbackAboutModal
         key={feedbackModal.tab}
         open={feedbackModal.open}
