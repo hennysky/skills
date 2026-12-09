@@ -375,9 +375,9 @@ export function RadialCompass({
     onClose();
   };
 
-  // Compact top-right corner close badge tucked right onto the outer rim (adds ZERO vertical footprint!)
-  const closeAngle = -Math.PI / 4;
-  const closeDist = radius + 26;
+  // Compact top-right corner close badge tucked cleanly between 12 and 1:30 o'clock (never overlaps 8-node ring!)
+  const closeAngle = -Math.PI / 7.5;
+  const closeDist = radius + 40;
   const closeX = Math.cos(closeAngle) * closeDist;
   const closeY = Math.sin(closeAngle) * closeDist;
 
@@ -713,18 +713,20 @@ export function RadialCompass({
           )}
 
           {level === 'settings' && (
-            <div className="flex items-center gap-2 text-[10px] text-slate-400/85">
-              <span>v{appVersion}</span>
-              <span>· {rankLabel} {hits}次</span>
+            <div className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/10 bg-slate-950/88 px-2.5 py-1 text-[10px] text-slate-300 shadow-lg backdrop-blur-xl">
+              <span className="font-mono text-slate-400">v{appVersion}</span>
+              <span className="text-slate-600">·</span>
+              <span>{rankLabel} {hits}次</span>
+              <span className="text-slate-600">·</span>
               <button
                 type="button"
                 onClick={() => {
                   onOpenFeedback('about');
                   onClose();
                 }}
-                className="rounded-full border border-amber-300/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-200 transition hover:bg-amber-400/20"
+                className="font-semibold text-amber-300 transition hover:text-amber-200"
               >
-                👋 {authorSignature || '关于作者'}
+                👋 关于作者
               </button>
             </div>
           )}
