@@ -10,6 +10,11 @@ import {
   type CategorizedLine,
   type CopyCategory,
 } from './pet/CopyLibraryModal';
+import {
+  FeedbackAboutModal,
+  openExternalUrl,
+  type FeedbackTab,
+} from './pet/FeedbackAboutModal';
 import { GuideModal } from './pet/GuideModal';
 import {
   defaultAuthorConfig,
@@ -96,6 +101,10 @@ export function App() {
   });
   const [guideOpen, setGuideOpen] = useState(false);
   const [copyLibraryOpen, setCopyLibraryOpen] = useState(false);
+  const [feedbackModal, setFeedbackModal] = useState<{ open: boolean; tab: FeedbackTab }>({
+    open: false,
+    tab: 'feedback',
+  });
 
   const [compassOpen, setCompassOpen] = useState(false);
   const hoverOpenTimerRef = useRef<number | null>(null);
@@ -182,6 +191,38 @@ export function App() {
     return () => document.body.classList.remove('preview-backdrop');
   }, [isTauri]);
 
+  // Dynamic tight window sizing in Tauri so idle pet never wastes screen space
+  // and can be dragged freely to the very bottom-right / top / side edges of macOS & Windows.
+  useEffect(() => {
+    if (!isTauri) return;
+    const anyModal = guideOpen || copyLibraryOpen || feedbackModal.open || !activated;
+    let targetW = Math.max(petSize + 56, 260);
+    let targetH = Math.max(petSize + 130, 340);
+    if (anyModal) {
+      targetW = 500;
+      targetH = 600;
+    } else if (compassOpen) {
+      targetW = Math.max(petSize + 230, 460);
+      targetH = Math.max(petSize + 260, 500);
+    } else if (showOnboardingBubble || updateInfo) {
+      targetW = Math.max(petSize + 110, 340);
+      targetH = Math.max(petSize + 160, 400);
+    }
+    import('@tauri-apps/api/core')
+      .then(({ invoke }) => invoke('resize_pet_window', { width: targetW, height: targetH }))
+      .catch(() => {});
+  }, [
+    isTauri,
+    petSize,
+    compassOpen,
+    guideOpen,
+    copyLibraryOpen,
+    feedbackModal.open,
+    showOnboardingBubble,
+    updateInfo,
+    activated,
+  ]);
+
   const clearCompassTimers = () => {
     if (hoverOpenTimerRef.current) {
       window.clearTimeout(hoverOpenTimerRef.current);
@@ -241,6 +282,19 @@ export function App() {
     setPomodoro({ totalSec: 0, leftSec: 0, running: false, ringing: false });
   };
 
+  const handleHideToTray = () => {
+    if (isTauri) {
+      import('@tauri-apps/api/core')
+        .then(({ invoke }) => invoke('hide_to_tray'))
+        .catch(() => {});
+    } else {
+      setInstantSpeech((prev) => ({
+        text: '桌面端点击这里会立刻隐藏到顶部菜单栏/托盘，点托盘图标就能唤出我哦~',
+        seq: (prev?.seq ?? 0) + 1,
+      }));
+    }
+  };
+
   const handleManualCheckUpdate = async () => {
     const info = await checkForUpdate(authorConfig.version, authorConfig.updateCheckUrl);
     if (info) {
@@ -298,14 +352,13 @@ export function App() {
       {updateInfo && (
         <div className="fixed top-3 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-300/45 bg-slate-950/92 px-3.5 py-1.5 text-xs text-slate-100 shadow-2xl backdrop-blur-xl">
           <span>✨ 发现新版本 v{updateInfo.latestVersion}</span>
-          <a
-            href={updateInfo.downloadUrl}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => openExternalUrl(updateInfo.downloadUrl)}
             className="rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-slate-950 transition hover:bg-amber-300"
           >
             去更新
-          </a>
+          </button>
           <button
             type="button"
             onClick={() => setUpdateInfo(null)}
@@ -392,6 +445,8 @@ export function App() {
             onChangeSize={setPetSize}
             onOpenGuide={() => setGuideOpen(true)}
             onOpenCopyLibrary={() => setCopyLibraryOpen(true)}
+            onOpenFeedback={(tab = 'feedback') => setFeedbackModal({ open: true, tab })}
+            onHideToTray={handleHideToTray}
             onCheckUpdate={handleManualCheckUpdate}
             onMoveWindowDelta={handleMoveWindowDelta}
             onClose={() => setCompassOpen(false)}
@@ -432,6 +487,20 @@ export function App() {
       </div>
 
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <FeedbackAboutModal
+        key={feedbackModal.tab}
+        open={feedbackModal.open}
+        initialTab={feedbackModal.tab}
+        appVersion={authorConfig.version}
+        authorName={authorConfig.authorName}
+        authorHomepage={authorConfig.authorHomepage}
+        authorBio={authorConfig.authorBio}
+        feedbackFormUrl={authorConfig.feedbackFormUrl}
+        onClose={() => setFeedbackModal((prev) => ({ ...prev, open: false }))}
+        onSubmittedSpeech={(text) =>
+          setInstantSpeech((prev) => ({ text, seq: (prev?.seq ?? 0) + 1 }))
+        }
+      />
       <CopyLibraryModal
         open={copyLibraryOpen}
         persona={persona}

@@ -65,6 +65,8 @@ type Props = {
   onChangeSize: (px: number) => void;
   onOpenGuide: () => void;
   onOpenCopyLibrary: () => void;
+  onOpenFeedback: (tab?: 'feedback' | 'about') => void;
+  onHideToTray: () => void;
   onCheckUpdate: () => void;
   onMoveWindowDelta?: (dx: number, dy: number) => void;
   onClose: () => void;
@@ -112,6 +114,8 @@ export function RadialCompass({
   onChangeSize,
   onOpenGuide,
   onOpenCopyLibrary,
+  onOpenFeedback,
+  onHideToTray,
   onCheckUpdate,
   onMoveWindowDelta,
   onClose,
@@ -334,6 +338,24 @@ export function RadialCompass({
         },
       },
       {
+        id: 's-feedback',
+        emoji: '💌',
+        label: '反馈/作者',
+        onClick: () => {
+          onOpenFeedback('feedback');
+          onClose();
+        },
+      },
+      {
+        id: 's-hide',
+        emoji: '🙈',
+        label: '隐藏托盘',
+        onClick: () => {
+          onClose();
+          onHideToTray();
+        },
+      },
+      {
         id: 's-update',
         emoji: '🔄',
         label: '检查更新',
@@ -441,16 +463,25 @@ export function RadialCompass({
                 onPointerDown={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
+                  const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+                  if (isTauri) {
+                    setMovingPet(true);
+                    import('@tauri-apps/api/window')
+                      .then(({ getCurrentWindow }) => getCurrentWindow().startDragging())
+                      .catch(() => {})
+                      .finally(() => setMovingPet(false));
+                    return;
+                  }
                   (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-                  moveDragRef.current = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY };
+                  moveDragRef.current = { pointerId: e.pointerId, lastX: e.screenX, lastY: e.screenY };
                   setMovingPet(true);
                 }}
                 onPointerMove={(e) => {
                   if (!moveDragRef.current || moveDragRef.current.pointerId !== e.pointerId) return;
-                  const dx = e.clientX - moveDragRef.current.lastX;
-                  const dy = e.clientY - moveDragRef.current.lastY;
-                  moveDragRef.current.lastX = e.clientX;
-                  moveDragRef.current.lastY = e.clientY;
+                  const dx = e.screenX - moveDragRef.current.lastX;
+                  const dy = e.screenY - moveDragRef.current.lastY;
+                  moveDragRef.current.lastX = e.screenX;
+                  moveDragRef.current.lastY = e.screenY;
                   onMoveWindowDelta?.(dx, dy);
                 }}
                 onPointerUp={(e) => {
@@ -686,7 +717,16 @@ export function RadialCompass({
             <div className="flex items-center gap-2 text-[10px] text-slate-400/85">
               <span>v{appVersion}</span>
               <span>· {rankLabel} {hits}次</span>
-              {authorSignature && <span>· {authorSignature}</span>}
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenFeedback('about');
+                  onClose();
+                }}
+                className="rounded-full border border-amber-300/30 bg-amber-400/10 px-2 py-0.5 text-[10px] font-medium text-amber-200 transition hover:bg-amber-400/20"
+              >
+                👋 {authorSignature || '关于作者'}
+              </button>
             </div>
           )}
         </div>

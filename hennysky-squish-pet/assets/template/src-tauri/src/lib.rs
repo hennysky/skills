@@ -97,6 +97,78 @@ fn set_click_through(window: WebviewWindow, ignore: bool) -> Result<(), String> 
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+fn hide_to_tray(window: WebviewWindow) -> Result<(), String> {
+    window.hide().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn resize_pet_window(window: WebviewWindow, width: f64, height: f64) -> Result<(), String> {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let old_pos = window
+        .outer_position()
+        .unwrap_or(tauri::PhysicalPosition::new(0, 0));
+    let old_size = window
+        .outer_size()
+        .unwrap_or(tauri::PhysicalSize::new((300.0 * scale) as u32, (330.0 * scale) as u32));
+
+    let new_w = (width * scale).round() as i32;
+    let new_h = (height * scale).round() as i32;
+    let center_x = old_pos.x + (old_size.width as i32) / 2;
+    let center_y = old_pos.y + (old_size.height as i32) / 2;
+    let mut new_x = center_x - new_w / 2;
+    let mut new_y = center_y - new_h / 2;
+
+    if let Ok(Some(monitor)) = window.current_monitor() {
+        let mon_pos = monitor.position();
+        let mon_size = monitor.size();
+        let min_x = mon_pos.x;
+        let min_y = mon_pos.y;
+        let max_x = mon_pos.x + (mon_size.width as i32) - new_w;
+        let max_y = mon_pos.y + (mon_size.height as i32) - new_h;
+        if max_x >= min_x {
+            new_x = new_x.clamp(min_x, max_x);
+        }
+        if max_y >= min_y {
+            new_y = new_y.clamp(min_y, max_y);
+        }
+    }
+
+    let _ = window.set_size(tauri::PhysicalSize::new(new_w as u32, new_h as u32));
+    let _ = window.set_position(tauri::PhysicalPosition::new(new_x, new_y));
+    Ok(())
+}
+
+#[tauri::command]
+fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return Err("Only http/https URLs are allowed".to_string());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("cmd")
+            .args(["/C", "start", "", trimmed])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        Command::new("xdg-open")
+            .arg(trimmed)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn toggle_pet_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let visible = window.is_visible().unwrap_or(true);
@@ -114,8 +186,11 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             set_click_through,
+            hide_to_tray,
+            resize_pet_window,
             get_device_code,
-            verify_activation
+            verify_activation,
+            open_external_url
         ])
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -139,7 +214,7 @@ pub fn run() {
                 MenuItem::with_id(app, "mode_scene", "🪑 切换：场景陪伴模式", true, None::<&str>)?;
             let reset_click_item =
                 MenuItem::with_id(app, "reset_click", "🖱️ 恢复鼠标交互", true, None::<&str>)?;
-            let quit_item = MenuItem::with_id(app, "quit", "退出 SquishPet", true, None::<&str>)?;
+            let quit_item = MenuItem::with_id(app, "quit", "退出 捏捏宠 MoPet", true, None::<&str>)?;
 
             let menu = Menu::with_items(
                 app,
@@ -202,13 +277,14 @@ pub fn run() {
             // Spawn cleanly at the bottom-right corner of the primary monitor on launch
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(Some(monitor)) = window.current_monitor() {
+                    let mon_pos = monitor.position();
                     let mon_size = monitor.size();
                     let scale = monitor.scale_factor();
-                    let win_w = (580.0 * scale) as i32;
-                    let win_h = (640.0 * scale) as i32;
-                    let margin = (24.0 * scale) as i32;
-                    let x = (mon_size.width as i32 - win_w - margin).max(0);
-                    let y = (mon_size.height as i32 - win_h - margin - (36.0 * scale) as i32).max(0);
+                    let win_w = (306.0 * scale) as i32;
+                    let win_h = (380.0 * scale) as i32;
+                    let margin = (12.0 * scale) as i32;
+                    let x = (mon_pos.x + mon_size.width as i32 - win_w - margin).max(mon_pos.x);
+                    let y = (mon_pos.y + mon_size.height as i32 - win_h - margin - (24.0 * scale) as i32).max(mon_pos.y);
                     let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
                 }
             }

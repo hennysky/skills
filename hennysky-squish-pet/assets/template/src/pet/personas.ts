@@ -24,6 +24,10 @@ export type AuthorPetConfig = {
   defaultPersona: PersonaId;
   welcomeMessage: string;
   authorSignature: string;
+  authorName: string;
+  authorHomepage: string;
+  authorBio: string;
+  feedbackFormUrl: string;
   requireActivation: boolean;
   updateCheckUrl: string;
   customLines: string[];
@@ -32,10 +36,15 @@ export type AuthorPetConfig = {
 export const defaultAuthorConfig: AuthorPetConfig = {
   petName: 'Ethan 小桌宠',
   ownerName: '你',
-  version: '0.1.0',
+  version: '0.1.1',
   defaultPersona: 'work',
   welcomeMessage: '嗨！今天也在工位陪你，累了就捏捏我的脸~',
   authorSignature: '定制自 · 小红书 @Ethan桌宠工坊',
+  authorName: 'Ethan',
+  authorHomepage: 'https://yinqijun.com',
+  authorBio:
+    '很高兴这个小桌宠能陪在你屏幕的一角，帮你在忙碌间隙顺手解解压。\n如果你觉得它还不错，或者脑海里蹦出了更好玩的点子，非常欢迎随时联系我一起折腾——希望我们都能保持热爱、无限进步，一起共同拥抱 AGI，做出更多有意思的作品！\n如果你对我感兴趣，也可以点下面逛逛我的个人主页，里面还有我做的其他好玩项目和开源工具~',
+  feedbackFormUrl: 'https://my.feishu.cn/share/base/shrcnOwpUFzG3vj7Tk6HNZgesbI',
   requireActivation: false,
   updateCheckUrl: '',
   customLines: [],

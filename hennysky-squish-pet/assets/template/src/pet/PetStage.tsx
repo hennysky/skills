@@ -526,7 +526,7 @@ export function PetStage({
     if (ev.altKey) {
       ev.preventDefault();
       (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
-      liftDragRef.current = { pointerId: ev.pointerId, lastX: ev.clientX, lastY: ev.clientY, moved: 0 };
+      liftDragRef.current = { pointerId: ev.pointerId, lastX: ev.screenX, lastY: ev.screenY, moved: 0 };
       return;
     }
 
@@ -544,7 +544,7 @@ export function PetStage({
         return;
       }
       (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
-      liftDragRef.current = { pointerId: ev.pointerId, lastX: ev.clientX, lastY: ev.clientY, moved: 0 };
+      liftDragRef.current = { pointerId: ev.pointerId, lastX: ev.screenX, lastY: ev.screenY, moved: 0 };
       return;
     }
 
@@ -657,10 +657,10 @@ export function PetStage({
     }
 
     if (liftDragRef.current && liftDragRef.current.pointerId === ev.pointerId) {
-      const dx = ev.clientX - liftDragRef.current.lastX;
-      const dy = ev.clientY - liftDragRef.current.lastY;
-      liftDragRef.current.lastX = ev.clientX;
-      liftDragRef.current.lastY = ev.clientY;
+      const dx = ev.screenX - liftDragRef.current.lastX;
+      const dy = ev.screenY - liftDragRef.current.lastY;
+      liftDragRef.current.lastX = ev.screenX;
+      liftDragRef.current.lastY = ev.screenY;
       liftDragRef.current.moved += Math.hypot(dx, dy);
 
       if (liftDragRef.current.moved > 8) {

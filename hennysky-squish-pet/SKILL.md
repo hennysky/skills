@@ -1,15 +1,16 @@
 ---
 name: hennysky-squish-pet
-version: 0.1.0
+version: 0.1.1
 description: Build a cross-platform (macOS + Windows) Tauri 2 3D desktop stress-relief & companion pet customized to any person's photo or IP character. Features WebGL2 128×128 taffy-pull face squishing, 5 comic stress-relief tools (punch, inflatable hammer, dripping tomato splat, flamethrower roast, ice-pack heal), 5 multi-frame scene animations (coding, gaming, sleeping, drinking water with real 3D in-cup water drain, and Huagudeng Dodge Step), 2-level compact Radial Compass, 7 companion personas with categorized custom speech library, custom Pomodoro timer, offline 1-machine-1-code HMAC licensing, Apple-style squircle App Logo generator, and GitHub auto-update notifications.
 ---
 
-# SquishPet Desktop Pet Builder (`v0.1.0`)
+# SquishPet Desktop Pet Builder (`v0.1.1`)
 
 Turn any user's photo or IP character into a **double-click macOS (`.app`/`.dmg`) + Windows (`.exe`/`.msi`) desktop pet** with WebGL2 real-time face squishing, multi-frame 3D living scenes, and commercial-ready copyright protection.
 
 ## Version & Commercial Defaults
-- **Current Version**: `0.1.0`
+- **Current Version**: `0.1.1`
+- **Feedback & Author Card**: Configure `feedbackFormUrl` (Feishu Base public form with `prefill_` query support), `authorName`, `authorHomepage`, and `authorBio` in `public/pet.json`.
 - **Copyright Protection**: All images, copy, and code compile directly into the Rust/Tauri binary (no exposed image folder). Commercial orders enable `"requireActivation": true` in `public/pet.json` for zero-server **offline 1-machine-1-code** activation via `scripts/keygen.py`.
 - **Auto-Update**: Set `version` and `updateCheckUrl` (GitHub Releases API or static `version.json`) in `public/pet.json` so existing users receive a subtle top-bar update prompt when you ship new versions.
 
