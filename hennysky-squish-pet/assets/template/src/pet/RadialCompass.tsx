@@ -153,9 +153,9 @@ export function RadialCompass({
     fn();
   };
 
-  const radius = Math.round(petSize * 0.64);
-  const hitDiameter = radius * 2 + 86;
-  const sizePercent = Math.round((petSize / 250) * 100);
+  const radius = Math.min(118, Math.max(94, Math.round(petSize * 0.56)));
+  const hitDiameter = radius * 2 + 78;
+  const sizePercent = Math.round((petSize / 210) * 100);
 
   let nodes: CompassNode[] = [];
 
@@ -377,7 +377,7 @@ export function RadialCompass({
 
   // Compact top-right corner close badge tucked right onto the outer rim (adds ZERO vertical footprint!)
   const closeAngle = -Math.PI / 4;
-  const closeDist = radius + 34;
+  const closeDist = radius + 26;
   const closeX = Math.cos(closeAngle) * closeDist;
   const closeY = Math.sin(closeAngle) * closeDist;
 
@@ -541,14 +541,13 @@ export function RadialCompass({
         })}
       </div>
 
-      {/* Bottom Floating Sub-Panel anchored cleanly BELOW the 6 o'clock ring button (zero occlusion!) */}
+      {/* Bottom Floating Sub-Panel pinned cleanly inside compact 360x410 window */}
       {(hasSubPanel || level === 'settings') && (
         <div
           onPointerEnter={onPointerEnterCompass}
           onPointerLeave={onPointerLeaveCompass}
           onPointerDown={(e) => e.stopPropagation()}
-          style={{ top: `calc(50% + ${radius + 38}px)` }}
-          className="pointer-events-auto absolute left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-1.5"
+          className="pointer-events-auto fixed bottom-2 left-1/2 z-50 flex max-w-[344px] -translate-x-1/2 flex-col items-center gap-1"
         >
           {level === 'timer' && (
             <div className="flex items-center gap-1.5 whitespace-nowrap rounded-2xl border border-white/20 bg-slate-950/94 px-3 py-2 text-xs text-white shadow-2xl backdrop-blur-xl">
@@ -705,7 +704,7 @@ export function RadialCompass({
               </span>
               <button
                 type="button"
-                onClick={() => onChangeSize(250)}
+                onClick={() => onChangeSize(210)}
                 className="rounded-lg bg-white/10 px-2 py-0.5 text-[10px] text-slate-200 hover:bg-white/20"
               >
                 重置

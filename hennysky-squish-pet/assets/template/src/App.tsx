@@ -29,9 +29,9 @@ import { RadialCompass, type PomodoroState } from './pet/RadialCompass';
 import { sfx } from './pet/sound';
 import { checkForUpdate, type UpdateInfo } from './pet/updater';
 
-const MIN_PET_SIZE = 150;
-const MAX_PET_SIZE = 330;
-const DEFAULT_PET_SIZE = 250;
+const MIN_PET_SIZE = 140;
+const MAX_PET_SIZE = 260;
+const DEFAULT_PET_SIZE = 210;
 
 const STORAGE_KEY = 'squishpet_prefs_v3';
 const ONBOARDED_KEY = 'squishpet_onboarded_v1';
@@ -190,38 +190,6 @@ export function App() {
     }
     return () => document.body.classList.remove('preview-backdrop');
   }, [isTauri]);
-
-  // Dynamic tight window sizing in Tauri so idle pet never wastes screen space
-  // and can be dragged freely to the very bottom-right / top / side edges of macOS & Windows.
-  useEffect(() => {
-    if (!isTauri) return;
-    const anyModal = guideOpen || copyLibraryOpen || feedbackModal.open || !activated;
-    let targetW = Math.max(petSize + 56, 260);
-    let targetH = Math.max(petSize + 130, 340);
-    if (anyModal) {
-      targetW = 500;
-      targetH = 600;
-    } else if (compassOpen) {
-      targetW = Math.max(petSize + 230, 460);
-      targetH = Math.max(petSize + 260, 500);
-    } else if (showOnboardingBubble || updateInfo) {
-      targetW = Math.max(petSize + 110, 340);
-      targetH = Math.max(petSize + 160, 400);
-    }
-    import('@tauri-apps/api/core')
-      .then(({ invoke }) => invoke('resize_pet_window', { width: targetW, height: targetH }))
-      .catch(() => {});
-  }, [
-    isTauri,
-    petSize,
-    compassOpen,
-    guideOpen,
-    copyLibraryOpen,
-    feedbackModal.open,
-    showOnboardingBubble,
-    updateInfo,
-    activated,
-  ]);
 
   const clearCompassTimers = () => {
     if (hoverOpenTimerRef.current) {

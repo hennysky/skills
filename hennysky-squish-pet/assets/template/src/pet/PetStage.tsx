@@ -200,8 +200,8 @@ export function PetStage({
     window.setTimeout(() => setShaking(false), 260);
   };
 
-  // Transparent padding around pet so taffy stretches & radial compass never clip
-  const canvasBox = Math.round(petSize * 2.05);
+  // Compact transparent padding around pet so it fits cleanly inside 360x410 without resizing
+  const canvasBox = Math.round(petSize * 1.72);
   const stageOffset = Math.round((canvasBox - petSize) / 2);
 
   // Initialize Big-Head WebGL2 engine + Weapon VFX + 60fps Multi-Bone Scene Engine

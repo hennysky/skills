@@ -280,11 +280,11 @@ pub fn run() {
                     let mon_pos = monitor.position();
                     let mon_size = monitor.size();
                     let scale = monitor.scale_factor();
-                    let win_w = (306.0 * scale) as i32;
-                    let win_h = (380.0 * scale) as i32;
-                    let margin = (12.0 * scale) as i32;
+                    let win_w = (360.0 * scale) as i32;
+                    let win_h = (410.0 * scale) as i32;
+                    let margin = (8.0 * scale) as i32;
                     let x = (mon_pos.x + mon_size.width as i32 - win_w - margin).max(mon_pos.x);
-                    let y = (mon_pos.y + mon_size.height as i32 - win_h - margin - (24.0 * scale) as i32).max(mon_pos.y);
+                    let y = (mon_pos.y + mon_size.height as i32 - win_h - margin - (16.0 * scale) as i32).max(mon_pos.y);
                     let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
                 }
             }

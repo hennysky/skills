@@ -118,11 +118,11 @@ export function FeedbackAboutModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2.5 backdrop-blur-sm"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88vh] w-full max-w-[430px] flex-col rounded-3xl border border-amber-200/25 bg-slate-950/95 p-5 text-slate-100 shadow-2xl backdrop-blur-xl"
+        className="flex max-h-[94vh] w-full max-w-[344px] flex-col rounded-3xl border border-amber-200/25 bg-slate-950/95 p-4 text-slate-100 shadow-2xl backdrop-blur-xl"
       >
         {/* Header + Tabs */}
         <div className="flex items-center justify-between gap-2">
