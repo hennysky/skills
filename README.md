@@ -16,6 +16,7 @@
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 | [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.1 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠 **捏捏宠 MoPet**（WebGL2 捏脸、5 大道具、多帧场景含闪身步、动态紧身窗口、两层罗盘、7 人设、分类词库、番茄钟、飞书反馈表 + 作者名片、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
+| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 1.0.0 | 用「招聘方视角」给简历做深度体检：五卡点诊断 + ⭐面试官追问清单 + 修改方向。核心信条「面试官看的不是你做了什么，是你解决问题的思路」；只列追问不代编数据 | 无（纯提示词） |
 
 ### 海纳选品日报长什么样
 
@@ -145,6 +146,21 @@
 2. 只把 hennysky-motion-library 复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills 或 ~/.gemini/config/skills），其它技能不要装。
 3. 这个技能套用动效时没有额外依赖（如后续要逐帧学习新视频入库，本机有 ffmpeg 即可）。
 4. 读 SKILL.md，之后我说「从动效库里挑动效」或发你参考视频说「逐帧学习并收入动效库」就能直接用。
+
+完成后告诉我「已装好」。
+```
+
+### 简历体检 · `hennysky-resume-diagnosis`
+
+```text
+请帮我安装技能 hennysky-resume-diagnosis（用招聘方视角给简历做深度体检）。
+
+来源：https://github.com/hennysky/skills ，只需要仓库里的 hennysky-resume-diagnosis 这一个文件夹。
+
+1. 下载仓库：git clone --depth 1 https://github.com/hennysky/skills.git
+2. 只把 hennysky-resume-diagnosis 复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills），其它技能不要装。
+3. 无额外依赖，纯提示词技能。
+4. 读 SKILL.md，之后我把简历发给你、说「帮我看看这份简历」就能用；带上目标岗位会更准。
 
 完成后告诉我「已装好」。
 ```
