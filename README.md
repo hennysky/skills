@@ -16,7 +16,7 @@
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 | [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.1 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠 **捏捏宠 MoPet**（WebGL2 捏脸、5 大道具、多帧场景含闪身步、动态紧身窗口、两层罗盘、7 人设、分类词库、番茄钟、飞书反馈表 + 作者名片、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
-| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 1.12.0 | 用「招聘方视角」给简历做深度体检：核vs壳总尺 + 五卡点 + ⭐面试官追问清单 + 作者判准 + 交互式四步流程 + 联网核查反造假 + JD 匹配诊断。全篇解绑具体模型/工具（只写要求+逻辑）；JD 联网搜多源交叉；报告标题统一叫「诊断分析报告」；未来研判（六维打分+1/3/5年两路线+AI方向打分+AI热点接入）；HTML 报告页面硬标准——内联 Chart.js 离线可用、≥6 张交互图表、1180px 宽卡片布局、现代无衬线字体；v1.11.0 新增报告视角铁律（发给本人→全文第二人称「你」、不许第三人称）+ 转型结论前置自带「凭什么」+ 打分写实禁假精确数字（80%/3个月）+ 岗位实证匹配（能力逐条对到真实岗位、带公司名和跳转链接、正面答「没Python凭什么匹配」）；v1.12.0 新增时间锚点铁律：未来研判窗口 = 出具日的下一年起连续三年（2026-12 出报告 → 2027/2028/2029），标题/图轴/时间卡片写具体年份，不许把即将结束的当年当「未来」、不许只写 1/3/5 年 | 无（纯提示词） |
+| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 2.0.0 | 招聘方视角的简历盲审、能力深挖与背景核验。逐版引用原文，分岗核对硬门槛和实际任务，给出面试追问与推荐依据。可选离线 HTML 报告和职业发展研判。 | 无（纯提示词） |
 
 ### 海纳选品日报长什么样
 
@@ -158,9 +158,9 @@
 来源：https://github.com/hennysky/skills ，只需要仓库里的 hennysky-resume-diagnosis 这一个文件夹。
 
 1. 下载仓库：git clone --depth 1 https://github.com/hennysky/skills.git
-2. 只把 hennysky-resume-diagnosis 复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills），其它技能不要装。
-3. 无额外依赖，纯提示词技能。
-4. 读 SKILL.md，之后我把简历发给你、说「帮我看看这份简历」就能用；带上目标岗位会更准。
+2. 核对入口版本和 references 下的八份说明。若已安装，先将旧版备份到技能目录之外。
+3. 只把 hennysky-resume-diagnosis 完整复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills），无额外运行依赖。
+4. 读取 SKILL.md 并说明实际版本。新会话默认先按原件和目标岗位做盲审。
 
 完成后告诉我「已装好」。
 ```
