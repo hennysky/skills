@@ -16,7 +16,7 @@
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 | [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.1 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠 **捏捏宠 MoPet**（WebGL2 捏脸、5 大道具、多帧场景含闪身步、动态紧身窗口、两层罗盘、7 人设、分类词库、番茄钟、飞书反馈表 + 作者名片、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
-| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 1.9.0 | 用「招聘方视角」给简历做深度体检：核vs壳总尺 + 五卡点 + ⭐面试官追问清单 + 作者判准 + 交互式四步流程 + 联网核查反造假 + JD 匹配诊断。全篇解绑具体模型/工具（只写要求+逻辑）；JD 联网搜多源交叉；报告标题统一叫「诊断分析报告」；新增未来研判——六维能力打分+未来1/3/5年两路线+AI结合方向打分+AI热点数据接入，强制配三张图表、文本精简 | 无（纯提示词） |
+| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 1.10.0 | 用「招聘方视角」给简历做深度体检：核vs壳总尺 + 五卡点 + ⭐面试官追问清单 + 作者判准 + 交互式四步流程 + 联网核查反造假 + JD 匹配诊断。全篇解绑具体模型/工具（只写要求+逻辑）；JD 联网搜多源交叉；报告标题统一叫「诊断分析报告」；未来研判（六维打分+1/3/5年两路线+AI方向打分+AI热点接入）；新增 HTML 报告页面硬标准——内联 Chart.js 离线可用、≥6 张交互图表、1180px 宽卡片布局、现代无衬线字体，告别窄栏+手搓SVG+宋体 | 无（纯提示词） |
 
 ### 海纳选品日报长什么样
 
