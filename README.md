@@ -16,7 +16,7 @@
 | [hennysky-stretchable-face-hero](./hennysky-stretchable-face-hero/) | 1.0.0 | 把任意个人 IP 做成可拖拽捏脸的 WebGL2 互动官网首屏（引擎与视觉风格解耦，内置 5 套皮肤预设与自动抠图/Favicon 脚本） | Node.js ≥ 18、uv（或 Python + Pillow/NumPy） |
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 | [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.1 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠 **捏捏宠 MoPet**（WebGL2 捏脸、5 大道具、多帧场景含闪身步、动态紧身窗口、两层罗盘、7 人设、分类词库、番茄钟、飞书反馈表 + 作者名片、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
-| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 2.0.0 | 招聘方视角的简历盲审、能力深挖与背景核验。逐版引用原文，分岗核对硬门槛和实际任务，给出面试追问与推荐依据。可选离线 HTML 报告和职业发展研判。 | 无（纯提示词） |
+| [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 2.1.2 | 以 hennysky 的主观视角给简历做体检：先四步引导（发简历 → 目标岗位 → 期望薪资 → 岗位 JD），再逐版盲审、能力深挖、公开资料核验与面试追问；有 JD 定向诊断，没有就广泛诊断。可选离线 HTML 报告（顶部综合评分、六维雷达、按季度的三年走势）。 | 无（纯提示词） |
 
 ### 海纳选品日报长什么样
 
@@ -153,14 +153,14 @@
 ### 简历体检 · `hennysky-resume-diagnosis`
 
 ```text
-请帮我安装技能 hennysky-resume-diagnosis（用招聘方视角给简历做深度体检）。
+请帮我安装技能 hennysky-resume-diagnosis（以 hennysky 的主观视角给简历做深度体检）。
 
 来源：https://github.com/hennysky/skills ，只需要仓库里的 hennysky-resume-diagnosis 这一个文件夹。
 
 1. 下载仓库：git clone --depth 1 https://github.com/hennysky/skills.git
 2. 核对入口版本和 references 下的八份说明。若已安装，先将旧版备份到技能目录之外。
 3. 只把 hennysky-resume-diagnosis 完整复制到你的技能目录（例如 ~/.agents/skills、~/.workbuddy/skills、~/.claude/skills），无额外运行依赖。
-4. 读取 SKILL.md 并说明实际版本。新会话默认先按原件和目标岗位做盲审。
+4. 读取 SKILL.md 并说明实际版本。新会话里直接说一句「帮我看看简历」，它会先按四步引导（发简历 → 目标岗位 → 期望薪资 → 岗位 JD），再开始诊断。
 
 完成后告诉我「已装好」。
 ```
