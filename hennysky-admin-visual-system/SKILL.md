@@ -2,7 +2,7 @@
 name: hennysky-admin-visual-system
 description: hennysky 专属的 B 端数字化后台视觉规范 Skill。整合 Apple 留白与层级克制、Material 3 自适应框架、Fluent 2 的 4px 基模、Carbon 的 2px–64px 间距梯级、Atlassian 的间距语义命名与 Ant Design 的 24 栏栅格，提炼为一套不打架的数字化后台设计与前端落地规则。用于新建、重设计或审查企业后台、经营分析中台、ERP/CRM、数据看板、表格/筛选/表单/抽屉与多级权限页面。
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: "hennysky"
 ---
 
@@ -40,4 +40,5 @@ metadata:
 
 - [spacing-and-grid.md](references/spacing-and-grid.md)：`2px–48px` 间距 Token、CSS 变量 / Tailwind v4 映射、24 栏栅格与自适应断点。
 - [components-and-states.md](references/components-and-states.md)：KPI 卡、筛选栏、数据表、详情抽屉、表单与六类边界状态规则。
-- [qa-checklist.md](references/qa-checklist.md)：交付前 10 项快速体检清单。
+- [qa-checklist.md](references/qa-checklist.md)：交付前 12 项快速体检清单。
+- [anti-ai-slop-ui.md](references/anti-ai-slop-ui.md)：去 AI 味 UI 硬规范（删废话、禁彩色左竖条/星星图标/补零编号、筛选写 URL、选中不改字重、图表直线方点）。

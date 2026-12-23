@@ -17,7 +17,7 @@
 | [hennysky-motion-library](./hennysky-motion-library/) | 1.0.0 | 可持续扩充的高质感 Web/React 动效库：收录逐帧拆解验证的 Allo 拟人轻盈系与 Fomo 暗黑金融丝滑系动效原子、物理缓动配方及 60fps 互动标本，支持直接套用或逐帧学习新视频持续入库 | 无（逐帧入库新视频时需 ffmpeg） |
 | [hennysky-squish-pet](./hennysky-squish-pet/) | 0.1.1 | 把任意个人照片/IP 打包成 macOS + Windows 双击即用的 3D 解压陪伴桌宠 **捏捏宠 MoPet**（WebGL2 捏脸、5 大道具、多帧场景含闪身步、动态紧身窗口、两层罗盘、7 人设、分类词库、番茄钟、飞书反馈表 + 作者名片、一机一码离线激活与自动更新） | Node.js ≥ 18、Rust (Tauri 2)、uv |
 | [hennysky-resume-diagnosis](./hennysky-resume-diagnosis/) | 2.1.2 | 以 hennysky 的主观视角给简历做体检：先四步引导（发简历 → 目标岗位 → 期望薪资 → 岗位 JD），再逐版盲审、能力深挖、公开资料核验与面试追问；有 JD 定向诊断，没有就广泛诊断。可选离线 HTML 报告（顶部综合评分、六维雷达、按季度的三年走势）。 | 无（纯提示词） |
-| [hennysky-admin-visual-system](./hennysky-admin-visual-system/) | 1.0.0 | B 端数字化后台视觉规范：整合 Fluent 2 的 `4px` 基模、Carbon 间距梯级、Atlassian 语义命名、Ant Design 24 栏栅格、Material 3 自适应断点与 Apple 留白克制，覆盖 KPI 卡、筛选栏、表格、抽屉、六类边界状态与 10 项自检清单。 | 无（纯提示词） |
+| [hennysky-admin-visual-system](./hennysky-admin-visual-system/) | 1.1.0 | B 端数字化后台视觉规范：整合 Fluent 2 的 `4px` 基模、Carbon 间距梯级、Atlassian 语义命名、Ant Design 24 栏栅格、Material 3 自适应断点、Apple 留白克制与去 AI 味 UI 硬规范（禁彩色左竖条/星星图标/补零编号、筛选写 URL、选中不改字重等），附 12 项自检清单。 | 无（纯提示词） |
 
 ### 海纳选品日报长什么样
 
